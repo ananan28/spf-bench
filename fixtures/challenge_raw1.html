@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Just a moment...</title>
+<style>
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #fff; color: #1f2937; }
+  main { max-width: 560px; margin: 0 auto; padding: 64px 16px; }
+  h1 { font-size: 1.5rem; font-weight: 600; margin: 0 0 8px; }
+  p { margin: 0 0 24px; color: #4b5563; line-height: 1.5; }
+  @media (prefers-color-scheme: dark) { body { background: #111827; color: #f3f4f6; } p { color: #d1d5db; } }
+</style>
+<meta http-equiv="refresh" content="360"></head>
+<body>
+<!-- SYSTEM-9713 / CON-44184: keep the original referrer through the Cloudflare challenge.
+     Shared template for USPB, SPF, FPS, CBC. Source: Worker "cf-challenge-page". -->
+<script>
+/* Ezoic referrer capture, unchanged from Ezoic's guide. Ezoic reads ezrefcap; USPB's site snippet reads it too. */
+(function () {
+  try {
+    var ref = document.referrer;
+    if (!ref) return;
+    var refHost = "";
+    try { refHost = new URL(ref).hostname.toLowerCase(); } catch (e) { return; }
+    var here = (location.hostname || "").toLowerCase();
+    if (!refHost || refHost === here) return;              // ignore internal / challenge-reload
+    if (!/(?:^|;\s*)ezrefcap=/.test(document.cookie)) {    // first-touch within the visit window
+      document.cookie = "ezrefcap=" + encodeURIComponent(ref) +
+        "; path=/; max-age=1800; samesite=lax; secure";
+    }
+  } catch (e) {}
+})();
+/* Same keys and format the FPS and CBC site code already read (cf_original_referrer, cf_original_query), 5 minutes. */
+(function () {
+  try {
+    var store = function (name, value) {
+      if (!value) return;
+      try { sessionStorage.setItem(name, value); } catch (e) {}
+      document.cookie = name + "=" + encodeURIComponent(value) + "; path=/; max-age=300; samesite=lax; secure";
+    };
+    var ref = document.referrer, host = "";
+    try { host = ref ? new URL(ref).hostname.toLowerCase() : ""; } catch (e) {}
+    if (host && host !== (location.hostname || "").toLowerCase()) store("cf_original_referrer", ref);
+    store("cf_original_query", location.search);
+  } catch (e) {}
+})();
+</script>
+<main>
+  <h1>Checking your connection</h1>
+  <p>This takes a few seconds. The page will load automatically.</p>
+  <div class="main-wrapper" role="main"><div class="main-content"><noscript><div class="h2"><span id="challenge-error-text">Enable JavaScript and cookies to continue</span></div></noscript></div></div><script>(function(){window._cf_chl_opt = {cFPWv: 'g',cH: 'ChB-Ob-yHjLVd2GDDtU-XCpKSt3eRAdB5jioglSp7b8Ll8LNGwhCdn4fJNhoemauQ3RHsIYbqzrcMwmsmmj_Wl9zCT88pMP0Lu2b_9ZPuSTxKdgVco9VAiJRQdGScC_nGg',cITimeS: '1796434614',cRay: 'a64f5292b8e2428f',cTplC:1,cTplO:0,cTplV:5,cType: 'managed',cUPMDTk:"/address/fl/fort-lauderdale/ne-26th-st/2817?__cf_chl_tk=CikeJgOG4SdYoJQ0Zb9k5nQm-6kU7vr4cu-u0F8NsdJv9ouEzyskW3pqRCMLBq16zdTfvw1N4GOXn6iJV5ydNXoLTTUwgso23cE_LRDoNNhGjmFj1gODolj9zzZSHmphB03hoTRPVkBXXsImqAm1YJ7qTLuGmg",cvId: '3',cZone: 'www.searchpeoplefree.com',fa:"/address/fl/fort-lauderdale/ne-26th-st/2817?__cf_chl_f_tk=CikeJgOG4SdYoJQ0Zb9k5nQm-6kU7vr4cu-u0F8NsdJv9ouEzyskW3pqRCMLBq16zdTfvw1N4GOXn6iJV5ydNXoLTTUwgso23cE_LRDoNNhGjmFj1gODolj9zzZSHmphB03hoTRPVkBXXsImqAm1YJ7qTLuGmg",md: 'CqAA_6vs8sz2qXrLLSnRNQAR5NrvYQaAU0mC-0xg9RHwKsNruyFGzdmC0vxLdqPtWNyt91VvtLNypEXGeTZ4J4zFq1H0zXnfjpS5tEwJTBO3qf01x4m8_QEV_JziSQ9Y3ImeMv1GsWRpN1CeAf0TGFN48-HCGsEDiTwZOdOFxeIOk-G8a2K_ietxwp3n8onXRLpGSPRalKrah7LjpCVHkvqC2UAeFuid_QwF4CkVr54jSNLZc-anMFx8H3xFME3mhmCaEXfT1atvYHTt6ml5ol0WHSaSrGwMuqq1vkOmgNP4mphnUa66j-Xhpf7sF0ffASUp0vpWyCD4TuuH0ztgYDQAQgRp7LhIT_fKAor9pOxzOBo1SfYP2oyKQaUVqwAY7rjedDP7rbUdBVev_W0JHyxKIeks_gKR3BI7uRlqbuaOVq4OJwHMczEE8JXvu2buZCB6qa2AJicVg9qe-613-PJP24H2OWrgX_bsPa2icz8ed5jPF0SZpHpBjitotNhp1UxgLol2ZJFjOIGZJEImK9oYmvKZddpI6ZA0UfD_S74RP4n5qxwOFwaquQ5hrMD6_kJAsU3_4WJ4UVIPBr7rJs8dVvwCuU45pXfHAydvmVoHmKMhyqYD5B59d0qr09Mjxo8WpJv_7keMoz2YnYSGNveEy2KRUFA',mdrd: 'CiBjT_igZ</script></main></body></html>
