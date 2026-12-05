@@ -1,0 +1,90 @@
+name: arm
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 臂名（结果文件前缀）
+        required: true
+        default: S60CI
+      knife:
+        description: 刀 N=出厂对照 P=刀S
+        required: true
+        default: P
+      lanes:
+        description: 车道数（免费跑机 7GB 最多 4）
+        required: true
+        default: '2'
+      settle:
+        description: 挑战原地等上限（秒）
+        required: true
+        default: '60'
+      land:
+        description: 落地窗（秒）
+        required: true
+        default: '20'
+      per:
+        description: 每址原地等次数
+        required: true
+        default: '2'
+      maxa:
+        description: 每址尝试上限
+        required: true
+        default: '12'
+
+jobs:
+  run:
+    runs-on: windows-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: 装依赖
+        run: pip install -r requirements.txt
+      - name: 造设置库与靶子
+        shell: pwsh
+        env:
+          SRC_DB: ${{ github.workspace }}\work\scratch.db
+          proxy: ${{ secrets.PROXY_TMPL }}
+          proxy_pass: ${{ secrets.PROXY_PASS }}
+          TARGETS_JSON: ${{ secrets.TARGETS_JSON }}
+          MAXA: ${{ inputs.maxa }}
+        run: |
+          python make_db.py
+          python -c "import json,io,os; io.open(r'work\targets.json','w',encoding='utf-8').write(os.environ.get('TARGETS_JSON') or '[]')"
+          python -c "import io,os; print('targets', len(io.open(r'work\targets.json',encoding='utf-8').read().splitlines()))"
+      - name: 跑臂（无密钥则跳过真跑）
+        shell: pwsh
+        env:
+          SCRATCH: ${{ github.workspace }}\work
+          SRC_DB: ${{ github.workspace }}\work\scratch.db
+          BASEMODDIR: ${{ github.workspace }}
+          MODDIR: ${{ github.workspace }}
+          KNIFE: ${{ inputs.knife }}
+          SETTLE_S: ${{ inputs.settle }}
+          LAND_S: ${{ inputs.land }}
+          SETTLE_PER_ADDR: ${{ inputs.per }}
+          MAXA: ${{ inputs.maxa }}
+          PROXY_TMPL: ${{ secrets.PROXY_TMPL }}
+          PROXY_PASS: ${{ secrets.PROXY_PASS }}
+          TARGETS_JSON: ${{ secrets.TARGETS_JSON }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:TARGETS_JSON)) {
+            Write-Host "未配 TARGETS_JSON，跳过真流量跑，只做离线自证"
+            python offline_selfproof.py
+          } else {
+            python ab_run2.py ${{ inputs.knife == 'N' && 'N' || 'P' }} work\targets.json ${{ inputs.lanes }} 165
+          }
+      - name: 日志脱敏
+        if: always()
+        shell: pwsh
+        run: python scrub_ci.py work
+      - name: 上传结果
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.tag }}-logs
+          path: work/scrub
+          retention-days: 14
