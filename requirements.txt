@@ -2,3 +2,6 @@ nodriver
 requests
 psutil
 pysocks
+playwright
+playwright-stealth
+gender-guesser
