@@ -57,30 +57,26 @@ def con():
     return c
 
 
-def prep(n, lanes, extras=0):
-    """清场：n 条真靶置 pending + 另留 extras 条已落状态的行（给钻探当牺牲品，不计数）、
-    其余地址行删掉、results 清空、并发写死。"""
+def prep(tfile, n, lanes, extras=0):
+    """清场（绝不删行，删了下一臂就没靶了）：靶置 pending、别的行一律置 failed 不参与、
+    results 清空。两臂读同一个 tfile 的前 n 条 ⇒ 地址集逐字相同。"""
+    pool = [a.strip() for a in json.load(open(tfile, encoding="utf-8"))]
+    targets = pool[:n]
+    spare = pool[n:n + extras]
     c = con()
-    targets = [r[0] for r in c.execute(
-        "SELECT address FROM addresses WHERE status='done' AND people>0 GROUP BY address "
-        "ORDER BY MAX(people) DESC, address LIMIT ?", (n,))]
-    if len(targets) < n:
-        targets += [r[0] for r in c.execute(
-            "SELECT address FROM addresses WHERE status<>'done' AND address NOT IN (%s) "
-            "ORDER BY address LIMIT ?" % ",".join("?" * len(targets)), list(targets) + [n - len(targets)])]
-    if len(targets) < n:
-        c.close()
-        raise SystemExit("库里凑不出 %d 条靶（只有 %d）" % (n, len(targets)))
-    ph = ",".join("?" * len(targets))
-    spare = [r[0] for r in c.execute(
-        "SELECT address FROM addresses WHERE status IN ('done','failed') AND address NOT IN (%s) "
-        "ORDER BY id DESC LIMIT ?" % ph, list(targets) + [extras])]
-    keep = list(targets) + list(spare)
-    c.execute("DELETE FROM addresses WHERE address NOT IN (%s)" % ",".join("?" * len(keep)), keep)
+    now = time.strftime("%Y-%m-%d %H:%M:%S")
+    for a in targets + spare:                     # 靶不在库里就先补种
+        if not c.execute("SELECT 1 FROM addresses WHERE address=?", (a,)).fetchone():
+            c.execute("INSERT INTO addresses(address,status,records,people,phones,error,created_at,"
+                      "updated_at,traffic_kb) VALUES(?,'pending',0,0,0,'补种',?,?,0)", (a, now, now))
+    c.execute("UPDATE addresses SET status='failed', error='不参与本臂'")
     c.execute("UPDATE addresses SET status='pending', people=0, records=0, traffic_kb=0, error='' "
-              "WHERE address IN (%s)" % ph, list(targets))
+              "WHERE address IN (%s)" % ",".join("?" * len(targets)), list(targets))
     c.execute("DELETE FROM results")
-    c.execute("DELETE FROM sqlite_sequence WHERE name='results'")
+    try:
+        c.execute("DELETE FROM sqlite_sequence WHERE name='results'")
+    except Exception:
+        pass
     c.execute("UPDATE settings SET value=? WHERE key='concurrency'", (str(lanes),))
     c.execute("UPDATE settings SET value=? WHERE key='core'", ("spf",))
     c.commit()
@@ -109,7 +105,32 @@ def app_children(pid):
         return -1
 
 
-def run(tag, settle, per, lanes, n, cap_s, only_selftest=False, drill=False, knife="SRT"):
+def kill_leftovers():
+    """上一臂的 exe 还压着文件就 copy 不动，先清干净（只碰我这个冒烟夹的 exe）。"""
+    try:
+        import psutil
+    except Exception:
+        return 0
+    n = 0
+    for p in psutil.process_iter(["pid", "name", "exe"]):
+        try:
+            if (p.info["name"] or "").lower().startswith("tps抓取器1208") and \
+                    (p.info["exe"] or "").lower().startswith(DIR.lower()):
+                p.terminate()
+                n += 1
+        except Exception:
+            continue
+    for _ in range(20):
+        if not n:
+            break
+        time.sleep(1)
+    return n
+
+
+def run(tag, settle, per, lanes, n, cap_s, only_selftest=False, drill=False, knife="SRT",
+        tfile=None):
+    tfile = tfile or os.path.join(AB, "targets24d.json")
+    print("[%s] 清了 %d 个残留实例" % (tag, kill_leftovers()), flush=True)
     if os.path.exists(SRC):
         shutil.copy2(SRC, EXE)
     before = len(knife_log_tail(0))
@@ -118,7 +139,7 @@ def run(tag, settle, per, lanes, n, cap_s, only_selftest=False, drill=False, kni
         print("selftest rc=%d 尾行：%s" % (p.returncode,
               (p.stdout or b"").decode("utf-8", "replace").splitlines()[-1:]))
         return
-    targets, spare, st = prep(n, lanes, 1 if drill else 0)
+    targets, spare, st = prep(tfile, n, lanes, 1 if drill else 0)
     env = dict(os.environ, KNIFE=knife, SETTLE_S=str(settle), SETTLE_PER_ADDR=str(per),
                LAND_S="20", RENAV="8", SDEAD="0", POLL="full", GRACE_S="45", RECYCLE_MAX="2",
                TDRILL=("1" if drill else "0"), PYTHONIOENCODING="utf-8")
@@ -229,6 +250,20 @@ def run(tag, settle, per, lanes, n, cap_s, only_selftest=False, drill=False, kni
                         list(targets)).fetchone()[0]
     running_left = c.execute("SELECT count(*) FROM addresses WHERE status='running'").fetchone()[0]
     c.close()
+    csvp = ""
+    try:
+        import csv as _csv
+        csvp = os.path.join(AB, "实测_prod_%s.csv" % tag)
+        c = con()
+        rows = c.execute("SELECT name, age, phones, address FROM results "
+                         "WHERE address IN (%s) ORDER BY id" % ph, list(targets)).fetchall()
+        c.close()
+        with open(csvp, "w", encoding="utf-8-sig", newline="") as fc:
+            w = _csv.writer(fc)
+            w.writerow(["姓名", "年龄", "电话", "地址"])
+            w.writerows(rows)
+    except Exception as ex:
+        csvp = "导出失败 %s" % ex
     tail = knife_log_tail(before)
     t_proof = [l for l in tail if l.startswith("2026") and "调度器死占位回收" in l]
     t_count = ""
@@ -243,10 +278,10 @@ def run(tag, settle, per, lanes, n, cap_s, only_selftest=False, drill=False, kni
         except Exception as ex:
             t_count = "解析失败 %s" % ex
         break
-    row = {"tag": tag, "刀": knife, "drill": 1 if drill else 0, "settle": settle, "per_addr": per, "车道": lanes,
+    row = {"tag": tag, "刀": knife, "drill": 1 if drill else 0, "靶文件": os.path.basename(tfile or ""), "settle": settle, "per_addr": per, "车道": lanes,
            "靶": len(targets), "备用行": len(spare), "start": round(t_start, 1), "墙钟s": round(wall, 1),
            "收工": reason, "界面话术": ui,
-           "人": people, "带号": phones, "流量KB": traffic, "状态": st, "running遗留": running_left,
+           "csv": csvp, "人": people, "带号": phones, "流量KB": traffic, "状态": st, "running遗留": running_left,
            "T自证": t_proof[-1].split("] ")[-1] if t_proof else "",
            "T计数": t_count,
            "峰值可用内存GB": round(avail_gb(), 2)}
@@ -256,8 +291,8 @@ def run(tag, settle, per, lanes, n, cap_s, only_selftest=False, drill=False, kni
     os.makedirs(AB, exist_ok=True)
     with open(OUTJ, "a", encoding="utf-8") as f:
         f.write(json.dumps(row, ensure_ascii=False) + "\n")
-    print("[%s] 收工 %s 墙钟=%.0fs 人=%d 人/分=%s 流量MB=%.1f 遗留running=%d" % (
-        tag, reason, wall, people, row.get("人每分钟"), traffic / 1024.0, running_left), flush=True)
+    print("[%s] 收工 %s 墙钟=%.0fs 人=%d 人/分=%s 流量MB=%.1f 遗留running=%d csv=%s" % (
+        tag, reason, wall, people, row.get("人每分钟"), traffic / 1024.0, running_left, csvp), flush=True)
     print("[%s] T自证：%s" % (tag, row["T自证"][:200]), flush=True)
     print("[%s] T计数：%s" % (tag, row["T计数"][:300]), flush=True)
     return row
@@ -274,5 +309,6 @@ if __name__ == "__main__":
     ap.add_argument("--selftest-only", action="store_true")
     ap.add_argument("--drill", action="store_true")
     ap.add_argument("--knife", default="SRT")
+    ap.add_argument("--tf", default="")
     a = ap.parse_args()
-    run(a.tag, a.settle, a.per, a.lanes, a.n, a.cap, a.selftest_only, a.drill, a.knife)
+    run(a.tag, a.settle, a.per, a.lanes, a.n, a.cap, a.selftest_only, a.drill, a.knife, a.tf)

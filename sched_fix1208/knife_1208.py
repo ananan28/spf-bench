@@ -665,11 +665,13 @@ def _install_R(spf, core, fps, tps182):
 
 # ────────────────────────────── 刀 T（调度器死占位回收） ──────────────────────────────
 GRACE_S = float(os.environ.get("GRACE_S", "60"))   # 认领后隔几秒才算死占位（盖住 submit→线程起步 的空档）
+TDRILL = (os.environ.get("TDRILL") or "").strip() == "1"  # 台架：认领时故意制造一条卡死的 running，验刀真能捡回
 RECYCLE_MAX = int(os.environ.get("RECYCLE_MAX", "2"))  # 同一条最多捡回重跑几次，再多就判失败，不许无限回锅
 _T_LIVE = {}    # 地址 -> 此刻真的在 process_address 里跑着（计数，防同址重入）
 _T_MINE = {}    # 地址 -> 本进程把它标成「运行中」的时刻（time.time）
 _T_PRISTINE = {}  # 调度器类 -> {方法名: 出厂那个}（类的 __dict__ 是 mappingproxy，不能挂身上）
 _T_TRIES = {}     # 地址 -> 被捡回过几次（超 RECYCLE_MAX 就判失败，不许无限回锅）
+_T_GLS = [None]   # 调度器所在模块的 globals（出厂库连接 eng.connect 挂在那儿），挂载时记下
 
 
 def _sched_cls():
@@ -688,7 +690,7 @@ def _sched_cls():
     return None
 
 
-def _install_T(spf, core, fps, tps182):
+def _install_T(spf, core, fps, tps182, recycle_on=True):
     """修「库里还剩 N 条却提前停下」：只换两个方法对象，生产字节码一字不改。
 
     出厂链路（1207 字节码 app_tps.py）：
@@ -709,8 +711,30 @@ def _install_T(spf, core, fps, tps182):
     就算还有别的路径漏了行，收尾统计也不会把「调度器自己弄丢的」混进来谎报。
     """
     st = STATS["T"] = {"claim": 0, "recycled": 0, "recycle_calls": 0, "giveup": 0, "hook": 0,
-                       "hook_fail": 0, "err": 0, "live_max": 0, "mine_max": 0,
+                       "hook_fail": 0, "err": 0, "live_max": 0, "mine_max": 0, "drilled": 0, "drill_err": "",
                        "grace_s": GRACE_S, "recycle_max": RECYCLE_MAX}
+
+    def _sched_db(slf):
+        """拿调度器自己那条库连接。出厂 _claim_pending 用的是调度器所在模块的模块级
+        eng.connect()（字节码 LOAD_GLOBAL eng），所以挂载那一刻记下原方法的
+        __globals__，回收时走同一条路。
+        绝不能试 slf.connect —— 调度器是 QObject，QObject.connect 是信号槽，调它必抛
+        TypeError（真 exe 首跑 err=529、一条都没捡回来，就是这么哑掉的）。"""
+        gl = _T_GLS[0] if isinstance(_T_GLS[0], dict) else {}
+        tried = []
+        for name in ("eng", "engine_core", "core"):
+            m = gl.get(name)
+            f = getattr(m, "connect", None)
+            if callable(f) and "PySide6" not in str(getattr(f, "__module__", "")):
+                tried.append(f)
+        if callable(getattr(spf, "connect", None)):      # 兜底：核心引擎自己那条连接（同一个库）
+            tried.append(spf.connect)
+        for f in tried:
+            try:
+                return f()
+            except Exception:
+                continue
+        raise AttributeError("找不到调度器的库连接（globals 里没 eng.connect，引擎也没 connect）")
 
     def _recycle(self):
         """把「本进程认领过、没进真在跑名单、库里还挂着 running」的行放回 pending，返回条数。
@@ -718,18 +742,24 @@ def _install_T(spf, core, fps, tps182):
         同一条捡回 RECYCLE_MAX 次还是没落状态，就直接判 failed：宁可它进 UI 的失败队列让人
         一键重跑，也不能让刀跟它死循环 —— 无限回锅 = 一条地址吃光整个库的流量。
         """
+        if not recycle_on:
+            return 0
         try:
             cut = time.time() - GRACE_S
             cand = [a for a, t0 in _T_MINE.items() if a not in _T_LIVE and t0 <= cut]
             if not cand:
                 return 0
             st["recycle_calls"] += 1
-            con = self.connect()
+            con = _sched_db(self)
             try:
                 ph = ",".join("?" * len(cand))
                 rows = [r[0] for r in con.execute(
                     "SELECT address FROM addresses WHERE status='running' AND address IN (%s)" % ph,
                     cand).fetchall()]
+                for a in cand:                                 # 状态已落定的不用再盯
+                    if a not in rows:
+                        _T_MINE.pop(a, None)
+                        _T_TRIES.pop(a, None)
                 if rows:
                     now = time.strftime("%Y-%m-%d %H:%M:%S")
                     back, dead = [], []
@@ -761,8 +791,9 @@ def _install_T(spf, core, fps, tps182):
                     con.close()
                 except Exception:
                     pass
-        except Exception:
+        except Exception as ex:
             st["err"] += 1
+            st["last_err"] = "%s: %s" % (type(ex).__name__, str(ex)[:160])
             return 0
 
     def _hook_sched():
@@ -777,6 +808,8 @@ def _install_T(spf, core, fps, tps182):
             return True                                    # 叠刀：已经挂过，不再包第二层
         box["_claim_pending"] = orig_claim = cls._claim_pending
         box["_pending_left"] = orig_left = cls._pending_left
+        _T_GLS[0] = getattr(orig_claim, "__globals__", None) or \
+            getattr(sys.modules.get(getattr(cls, "__module__", "")), "__dict__", None)
 
         def claim_t(self, n, _o=orig_claim):
             _recycle(self)
@@ -787,6 +820,31 @@ def _install_T(spf, core, fps, tps182):
                 _T_MINE[str(a)] = now
             if len(_T_MINE) > st["mine_max"]:
                 st["mine_max"] = len(_T_MINE)
+            if TDRILL and not st["drilled"] and got:
+                # 台架专用，复刻事故现场：把一条已经落过状态的真靶翻成 running、时间戳拨旧，
+                # 并记进本进程认领名单。它不在内存队列里、也不在跑，出厂的 _claim_pending 只认
+                # pending —— 于是永远卡在 running，整轮跑完还会被算成「还剩 1 条待处理」。
+                # 挂刀：下次认领前该被捡回 pending 重排跑完；不挂刀：整轮带着它提前收工。
+                try:
+                    cvs = _sched_db(self)
+                    try:
+                        row = cvs.execute("SELECT address FROM addresses WHERE status IN ('failed','done') "
+                                          "ORDER BY id DESC LIMIT 1").fetchone()
+                        if row:
+                            v = str(row[0])
+                            cvs.execute("UPDATE addresses SET status='running', updated_at=? "
+                                        "WHERE address=?", (time.strftime(
+                                            "%Y-%m-%d %H:%M:%S", time.localtime(time.time() - 9999)), v))
+                            cvs.commit()
+                            _T_MINE[v] = time.time() - 9999
+                            st["drilled"] = 1
+                    finally:
+                        try:
+                            cvs.close()
+                        except Exception:
+                            pass
+                except Exception as ex:
+                    st["drill_err"] = "%s: %s" % (type(ex).__name__, str(ex)[:120])
             return got
 
         def left_t(self, *a, **kw):
@@ -845,6 +903,8 @@ def install(spf, core, fps, tps182):
             proof += _install_R(spf, core, fps, tps182)
         elif kn == "T":
             proof += _install_T(spf, core, fps, tps182)
+    if TDRILL and "T" not in KNIFE:            # 对照臂：只制造卡死行，不回收
+        proof += _install_T(spf, core, fps, tps182, recycle_on=False)
     if not proof:
         raise SystemExit("KNIFE 只认 N/Z/G/K/A/S/R/T 的组合（如 SR、SRT），现在=%r" % KNIFE)
     return proof
