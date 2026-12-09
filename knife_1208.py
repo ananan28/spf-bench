@@ -12,7 +12,7 @@ import json
 import os
 import time
 
-KNIFE = "".join(c for c in (os.environ.get("KNIFE") or "Z").upper() if c in "NZGKAS")
+KNIFE = "".join(c for c in (os.environ.get("KNIFE") or "Z").upper() if c in "NZGKASR")
 STATS = {}
 
 
@@ -454,6 +454,8 @@ def _install_K(spf, core, fps, tps182, auto=False):
 # ────────────────────────────── 刀 S ──────────────────────────────
 LAND_S = float(os.environ.get("LAND_S", "30"))        # 挑战标记消失后再等落地的秒数
 RENAV_AFTER = float(os.environ.get("RENAV", "8"))     # 等几秒还没落地就在同一个 tab 重导航一次
+# 每页等待预算烧光后的尾巴：1=弃这一页（不再秒切换、不再烧剩余尝试），0=老行为（秒切换重开）
+SDEAD = os.environ.get("SDEAD", "1") != "0"
 
 
 def _install_S(spf, core, fps, tps182):
@@ -472,7 +474,11 @@ def _install_S(spf, core, fps, tps182):
 
     刀 S 改的就是这一口气：标记消失后继续在同一个 tab 里读，读到真页族才算过；
     若一直空壳/other 就在原地重新导航一次（同一个浏览器、同一个出口，票已经拿到了），
-    绝不在这一步调用 close/reopen。"""
+    绝不在这一步调用 close/reopen。
+
+    12-06 冒烟追加白页等待：断连/证书页（1207 老路 0.3s 就重开浏览器换 sid 秒切）
+    同样原地等，每 RENAV_AFTER 秒在同一个 tab 重读一次；恢复出真页就落地，
+    中途变挑战页交回挑战等待，等满交回上层换出口（SDEAD=0）或弃页（SDEAD=1）。"""
     G = spf.__dict__
     asyncio_, time_, fam_of = G["asyncio"], G["time"], G["fam_of"]
     orig_read = _anchor(spf, "read")
@@ -480,7 +486,9 @@ def _install_S(spf, core, fps, tps182):
     TRANS = ("空壳", "other")
     st = STATS["S"] = {"chal_ret": 0, "gone": 0, "settle_timeout": 0, "landed": 0,
                        "land_timeout": 0, "renav": 0, "renav_landed": 0, "back_chal": 0,
-                       "budget_off": 0, "eval_err": 0, "wait_secs": 0.0, "land_secs": 0.0}
+                       "budget_off": 0, "page_dead": 0, "eval_err": 0,
+                       "dead_renav": 0, "dead_recover": 0, "dead_timeout": 0, "dead_to_chal": 0,
+                       "wait_secs": 0.0, "land_secs": 0.0}
 
     async def _full(self):
         try:
@@ -489,15 +497,57 @@ def _install_S(spf, core, fps, tps182):
             st["eval_err"] += 1
             return ""
 
+    async def _wait_dead(self, url, kind):
+        """白页（断连/证书页，1207 老路 0.3s 就重开浏览器换 sid）原地等恢复：
+        每 RENAV_AFTER 秒在同一个 tab 重读一次（不 close、不换 sid），
+        变好（出真页族）就落地返回；中途变挑战页交回挑战等待；等满交回上层换出口。"""
+        t0 = time_.time()
+        last = -RENAV_AFTER
+        while time_.time() - t0 < SETTLE_S:
+            el = time_.time() - t0
+            if el - last >= RENAV_AFTER:
+                last = el
+                st["dead_renav"] += 1
+                f2, b2 = await orig_read(self, url, kind)
+                if f2 == "CF挑战页":
+                    st["dead_to_chal"] += 1
+                    self.log("白页原地重导航 %d 次后转成挑战页，交回挑战等待" % st["dead_renav"])
+                    return f2, b2
+                if f2 not in ("断连/证书页", "空壳", "other"):
+                    st["dead_recover"] += 1
+                    st["wait_secs"] += time_.time() - t0
+                    CURVE.append([getattr(self, "idx", -1), kind, round(time_.time() - t0, 1),
+                                  f2 + "(白页恢复)"])
+                    self.log("白页原地重导航 %d 次后恢复落进 %s（没重开浏览器、没换出口）"
+                             % (st["dead_renav"], f2))
+                    return f2, b2
+            await asyncio_.sleep(1.0)
+        st["dead_timeout"] += 1
+        st["wait_secs"] += SETTLE_S
+        CURVE.append([getattr(self, "idx", -1), kind, round(SETTLE_S, 1), "白页没恢复"])
+        self.log("白页原地重导航等满 %.0fs 没恢复（重导航%d次），交回上层换出口"
+                 % (SETTLE_S, st["dead_renav"]))
+        return "断连/证书页", await _full(self)
+
     async def read_s(self, url, kind):
         fam, body = await orig_read(self, url, kind)
+        if fam in ("CF挑战页", "断连/证书页"):
+            if getattr(self, "_s_left", 0) <= 0:
+                if SDEAD:
+                    # 预算（每页 SETTLE_PER_ADDR 次等待）烧光 = 这页连续多次等满都没自过。
+                    # 弃页：返回期望页族+空体，工厂 fetch 立即收工，不 close、不换口、不再烧尝试。
+                    st["page_dead"] += 1
+                    self.log("这一页已原地等满 %d×%.0fs 都没过，弃页不重开（不秒切换、不烧剩余尝试）"
+                             % (SETTLE_PER_ADDR, SETTLE_S))
+                    return ("地址列表页" if kind == "listing" else "真档案页"), ""
+                st["budget_off"] += 1
+                return fam, body
+            self._s_left -= 1
+            if fam == "断连/证书页":
+                fam, body = await _wait_dead(self, url, kind)
         if fam != "CF挑战页":
             return fam, body
         st["chal_ret"] += 1
-        if getattr(self, "_s_left", 0) <= 0:
-            st["budget_off"] += 1
-            return fam, body
-        self._s_left -= 1
         t0 = time_.time()
         gone_at = None
         while time_.time() - t0 < SETTLE_S:
@@ -566,8 +616,9 @@ def _install_S(spf, core, fps, tps182):
 
     spf.Lane.read = read_s
     spf.Lane.fetch = fetch_s
-    return [{"刀": "S 挑战页自过后原地落地（等%.0fs/条址×%d，落地窗%.0fs，%.0fs不落地就原地重导航）"
-             % (SETTLE_S, SETTLE_PER_ADDR, LAND_S, RENAV_AFTER),
+    return [{"刀": "S 挑战页自过后原地落地＋白页(断连/证书页)原地重导航等恢复"
+             "（等%.0fs/页×%d，落地窗%.0fs，%.0fs不落地/白页不恢复就原地重导航，预算烧光=%s）"
+             % (SETTLE_S, SETTLE_PER_ADDR, LAND_S, RENAV_AFTER, "弃页" if SDEAD else "老秒切换"),
              "挂载": "engine_spf.Lane.read + Lane.fetch（read 走真 fam_of，不重开浏览器）",
              "曲线": CURVE},
             {"计数器": st}]
@@ -580,6 +631,36 @@ def _install_N(spf, core, fps, tps182):
     same = all(getattr(spf.Lane, n) is _anchor(spf, n) for n in ("read", "fetch", "close"))
     return [{"刀": "N 出厂对照（什么都不改）", "挂载": "无",
              "自证": "PASS Lane.read/fetch/close 仍是出厂对象" if same else "FAIL 装载前已被改过"}]
+
+
+# ────────────────────────────── 刀 R ──────────────────────────────
+def _install_R(spf, core, fps, tps182):
+    """跑完 0 人（done）也标失败：只包 engine_spf._finish_address 一层。
+    出厂 process_address 收尾：只要 asyncio.run 没抛异常 ok=True → status='done'，
+    与人数无关 —— 0 人也完成，done 之后不会再被调度器捞，数据就漏了。
+    这刀把「done 且 0 人」改成 failed，进 UI 的「重试失败」队列（一键回 pending 再跑）。"""
+    orig = spf.__dict__.setdefault("_KNIFE_PRISTINE_finish", spf._finish_address)
+    st = STATS["R"] = {"zero_to_failed": 0, "kept": 0, "err": 0}
+
+    def wrap(address, status, records, traffic_kb, error, updated_at):
+        people, phones = orig(address, status, records, traffic_kb, error, updated_at)
+        try:
+            if status == "done" and people == 0:
+                con = spf.connect()
+                con.execute("UPDATE addresses SET status='failed', error=? WHERE address=?",
+                            ("0人（跑完没报错但没采到人）" if not error else str(error)[:280], address))
+                con.commit()
+                con.close()
+                st["zero_to_failed"] += 1
+            else:
+                st["kept"] += 1
+        except Exception:
+            st["err"] += 1
+        return people, phones
+
+    spf._finish_address = wrap
+    return [{"刀": "R 跑完0人标失败可重试（不进完成）", "挂载": "engine_spf._finish_address"},
+            {"计数器": st}]
 
 
 def install(spf, core, fps, tps182):
@@ -595,6 +676,8 @@ def install(spf, core, fps, tps182):
             proof += _install_K(spf, core, fps, tps182, auto=(kn == "A"))
         elif kn == "S":
             proof += _install_S(spf, core, fps, tps182)
+        elif kn == "R":
+            proof += _install_R(spf, core, fps, tps182)
     if not proof:
-        raise SystemExit("KNIFE 只认 N/Z/G/K/A/S 的组合（如 ZS），现在=%r" % KNIFE)
+        raise SystemExit("KNIFE 只认 N/Z/G/K/A/S/R 的组合（如 SR），现在=%r" % KNIFE)
     return proof
