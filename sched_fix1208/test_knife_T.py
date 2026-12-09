@@ -50,7 +50,15 @@ def stamp_old(address, secs=999):
     con.close()
 
 
-class FakeSched(object):
+class _Q(object):
+    """生产形状的第一个坑：调度器继承 QObject，实例上自带 connect（信号槽用的）。
+    刀要是按 slf.connect() 取库连接，每次回收都抛 TypeError —— 刀静默失效。"""
+
+    def connect(self, *a, **kw):
+        raise TypeError("PySide6.QtCore.QObject.connect(): not enough arguments")
+
+
+class FakeSched(_Q):
     """只留跟占位有关的几个方法，SQL 逐字照抄 1207 字节码。work() 复刻第 843-892 行主循环。"""
 
     def __init__(self, cap=1, pull=2, miss=()):

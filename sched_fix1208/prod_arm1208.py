@@ -57,23 +57,28 @@ def con():
     return c
 
 
-def prep(n, lanes, settle, per):
-    """清场：n 条老址置 pending、其余地址行删掉、results 清空、并发写死。"""
+def prep(n, lanes, extras=0):
+    """清场：n 条真靶置 pending + 另留 extras 条已落状态的行（给钻探当牺牲品，不计数）、
+    其余地址行删掉、results 清空、并发写死。"""
     c = con()
-    have = [r[0] for r in c.execute("SELECT count(*) FROM addresses WHERE status='done'").fetchall()]
-    old = [r[0] for r in c.execute(
+    targets = [r[0] for r in c.execute(
         "SELECT address FROM addresses WHERE status='done' AND people>0 GROUP BY address "
         "ORDER BY MAX(people) DESC, address LIMIT ?", (n,))]
-    if len(old) < n:
-        old += [r[0] for r in c.execute(
+    if len(targets) < n:
+        targets += [r[0] for r in c.execute(
             "SELECT address FROM addresses WHERE status<>'done' AND address NOT IN (%s) "
-            "ORDER BY address LIMIT ?" % ",".join("?" * len(old)), list(old) + [n - len(old)])]
-    if len(old) < n:
+            "ORDER BY address LIMIT ?" % ",".join("?" * len(targets)), list(targets) + [n - len(targets)])]
+    if len(targets) < n:
         c.close()
-        raise SystemExit("库里凑不出 %d 条靶（只有 %d）" % (n, len(old)))
-    keep = set(old)
-    c.execute("DELETE FROM addresses WHERE address NOT IN (%s)" % ",".join("?" * len(old)), list(old))
-    c.execute("UPDATE addresses SET status='pending', people=0, records=0, traffic_kb=0, error=''")
+        raise SystemExit("库里凑不出 %d 条靶（只有 %d）" % (n, len(targets)))
+    ph = ",".join("?" * len(targets))
+    spare = [r[0] for r in c.execute(
+        "SELECT address FROM addresses WHERE status IN ('done','failed') AND address NOT IN (%s) "
+        "ORDER BY id DESC LIMIT ?" % ph, list(targets) + [extras])]
+    keep = list(targets) + list(spare)
+    c.execute("DELETE FROM addresses WHERE address NOT IN (%s)" % ",".join("?" * len(keep)), keep)
+    c.execute("UPDATE addresses SET status='pending', people=0, records=0, traffic_kb=0, error='' "
+              "WHERE address IN (%s)" % ph, list(targets))
     c.execute("DELETE FROM results")
     c.execute("DELETE FROM sqlite_sequence WHERE name='results'")
     c.execute("UPDATE settings SET value=? WHERE key='concurrency'", (str(lanes),))
@@ -81,7 +86,7 @@ def prep(n, lanes, settle, per):
     c.commit()
     st = dict(c.execute("SELECT status, count(*) FROM addresses GROUP BY status").fetchall())
     c.close()
-    return len(keep), st
+    return targets, spare, st
 
 
 def knife_log_tail(after):
@@ -113,7 +118,7 @@ def run(tag, settle, per, lanes, n, cap_s, only_selftest=False, drill=False, kni
         print("selftest rc=%d 尾行：%s" % (p.returncode,
               (p.stdout or b"").decode("utf-8", "replace").splitlines()[-1:]))
         return
-    kept, st = prep(n, lanes, settle, per)
+    targets, spare, st = prep(n, lanes, 1 if drill else 0)
     env = dict(os.environ, KNIFE=knife, SETTLE_S=str(settle), SETTLE_PER_ADDR=str(per),
                LAND_S="20", RENAV="8", SDEAD="0", POLL="full", GRACE_S="45", RECYCLE_MAX="2",
                TDRILL=("1" if drill else "0"), PYTHONIOENCODING="utf-8")
@@ -121,7 +126,8 @@ def run(tag, settle, per, lanes, n, cap_s, only_selftest=False, drill=False, kni
     exe_log = open(os.path.join(AB, "prod_%s.out" % tag), "wb")
     p = subprocess.Popen([EXE], cwd=DIR, env=env, stdout=exe_log, stderr=subprocess.STDOUT,
                          creationflags=0x00000008 | 0x00000200)
-    print("[%s] 已起 pid=%d 靶=%d 道=%d settle=%s×%s" % (tag, p.pid, kept, lanes, settle, per), flush=True)
+    print("[%s] 已起 pid=%d 靶=%d 备用行=%d 道=%d settle=%s×%s 刀=%s 钻探=%s" % (
+        tag, p.pid, len(targets), len(spare), lanes, settle, per, knife, int(bool(drill))), flush=True)
     app = None
     for _ in range(45):
         time.sleep(2)
@@ -155,23 +161,30 @@ def run(tag, settle, per, lanes, n, cap_s, only_selftest=False, drill=False, kni
     t_start = time.time()
     reason = "到点"
     last = {}
+    stall = 0
+    ph = ",".join("?" * len(targets))
     while True:
         time.sleep(10)
         wall = time.time() - t_start
         c = con()
         st = dict(c.execute("SELECT status, count(*) FROM addresses GROUP BY status").fetchall())
-        pe = c.execute("SELECT count(*) FROM results").fetchone()[0]
-        tr = c.execute("SELECT coalesce(sum(traffic_kb),0) FROM addresses").fetchone()[0]
+        pe = c.execute("SELECT count(*) FROM results WHERE address IN (%s)" % ph,
+                      list(targets)).fetchone()[0]
+        tr = c.execute("SELECT coalesce(sum(traffic_kb),0) FROM addresses WHERE address IN (%s)" % ph,
+                       list(targets)).fetchone()[0]
         c.close()
         kids = app_children(p.pid)
-        last = {"st": st, "people": pe, "kb": tr, "wall": wall, "kids": kids}
-        print("[%s] +%ds 人=%d 流量KB=%d 状态=%s 活口=%d 可用内存=%.1fGB" % (
-            tag, wall, pe, tr, st, kids, avail_gb()), flush=True)
+        sig = (pe, tr, tuple(sorted(st.items())))
+        stall = stall + 1 if sig == last.get("sig") else 0
+        last = {"st": st, "people": pe, "kb": tr, "wall": wall, "kids": kids, "sig": sig}
+        print("[%s] +%ds 人=%d 流量KB=%d 状态=%s 活口=%d 没动=%ds 可用内存=%.1fGB" % (
+            tag, wall, pe, tr, st, kids, stall * 10, avail_gb()), flush=True)
         if not st.get("pending") and not st.get("running"):
             reason = "自然跑完（队列空）"
             break
-        if not st.get("pending") and st.get("running") and kids == 0:
-            reason = "提前收工：调度器已退出但库里还剩 %d 条挂 running" % st["running"]
+        if not st.get("pending") and st.get("running") and kids == 0 and stall >= 3:
+            reason = "提前收工：调度器已退出但库里还剩 %d 条挂 running（连续 %ds 一个字节没动）" % (
+                st["running"], stall * 10)
             break
         if wall > cap_s:
             reason = "硬超时打断"
@@ -182,6 +195,20 @@ def run(tag, settle, per, lanes, n, cap_s, only_selftest=False, drill=False, kni
         if p.poll() is not None:
             reason = "进程自己退了 rc=%s" % p.returncode
             break
+    ui = ""
+    try:
+        texts = []
+        for ctrl in win.descendants(control_type="Text"):
+            try:
+                t = ctrl.window_text()
+            except Exception:
+                continue
+            if t and re.search("停下|跑完|已停止|已暂停|在跑|排队|派发", t):
+                texts.append(t.strip().replace("\n", " ｜ "))
+        ui = " ‖ ".join(texts[-6:])[:600]
+    except Exception as ex:
+        ui = "UI 读不到 %s" % ex
+    print("[%s] 界面话术：%s" % (tag, ui), flush=True)
     try:
         win.close()
     except Exception:
@@ -195,9 +222,11 @@ def run(tag, settle, per, lanes, n, cap_s, only_selftest=False, drill=False, kni
     wall = time.time() - t_start
     c = con()
     st = dict(c.execute("SELECT status, count(*) FROM addresses GROUP BY status").fetchall())
-    people = c.execute("SELECT count(*) FROM results").fetchone()[0]
-    phones = c.execute("SELECT count(*) FROM results WHERE coalesce(phones,'')<>''").fetchone()[0]
-    traffic = c.execute("SELECT coalesce(sum(traffic_kb),0) FROM addresses").fetchone()[0]
+    people = c.execute("SELECT count(*) FROM results WHERE address IN (%s)" % ph, list(targets)).fetchone()[0]
+    phones = c.execute("SELECT count(*) FROM results WHERE address IN (%s) "
+                       "AND coalesce(phones,'')<>''" % ph, list(targets)).fetchone()[0]
+    traffic = c.execute("SELECT coalesce(sum(traffic_kb),0) FROM addresses WHERE address IN (%s)" % ph,
+                        list(targets)).fetchone()[0]
     running_left = c.execute("SELECT count(*) FROM addresses WHERE status='running'").fetchone()[0]
     c.close()
     tail = knife_log_tail(before)
@@ -208,18 +237,18 @@ def run(tag, settle, per, lanes, n, cap_s, only_selftest=False, drill=False, kni
             continue
         try:
             for e in ast.literal_eval(l.split("收工计数：", 1)[1]):
-                if isinstance(e, dict) and str(e.get("刀", "")).startswith("T ") or \
-                        (isinstance(e, dict) and "recycled" in (e.get("计数器") or {})):
-                    t_count = json.dumps(e.get("计数器") or e, ensure_ascii=False)
+                if isinstance(e, dict) and ("recycled" in (e.get("计数器") or {})):
+                    t_count = json.dumps(e["计数器"], ensure_ascii=False)
                     break
         except Exception as ex:
             t_count = "解析失败 %s" % ex
         break
     row = {"tag": tag, "刀": knife, "drill": 1 if drill else 0, "settle": settle, "per_addr": per, "车道": lanes,
-           "靶": kept, "start": round(t_start, 1), "墙钟s": round(wall, 1), "收工": reason,
+           "靶": len(targets), "备用行": len(spare), "start": round(t_start, 1), "墙钟s": round(wall, 1),
+           "收工": reason, "界面话术": ui,
            "人": people, "带号": phones, "流量KB": traffic, "状态": st, "running遗留": running_left,
            "T自证": t_proof[-1].split("] ")[-1] if t_proof else "",
-           "T计数": t_count[-1].split("收工计数：")[-1] if t_count else "",
+           "T计数": t_count,
            "峰值可用内存GB": round(avail_gb(), 2)}
     if wall > 0:
         row["人每分钟"] = round(people * 60.0 / wall, 2)
