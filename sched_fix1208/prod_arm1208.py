@@ -12,6 +12,7 @@
   · 输出不含地址文本、号码、姓名，只有计数与标签。
 """
 import argparse
+import ast
 import json
 import os
 import re
@@ -91,7 +92,19 @@ def knife_log_tail(after):
     return lines[after:]
 
 
-def run(tag, settle, per, lanes, n, cap_s, only_selftest=False):
+def app_children(pid):
+    """本 exe 名下的活口（浏览器+中继）：为 0 且库里还剩非终态 = 调度器已经收工，不是在慢慢跑。"""
+    try:
+        import psutil
+        p = psutil.Process(pid)
+        if not p.is_running() or p.status() == psutil.STATUS_ZOMBIE:
+            return -1
+        return len(p.children(recursive=True))
+    except Exception:
+        return -1
+
+
+def run(tag, settle, per, lanes, n, cap_s, only_selftest=False, drill=False, knife="SRT"):
     if os.path.exists(SRC):
         shutil.copy2(SRC, EXE)
     before = len(knife_log_tail(0))
@@ -101,9 +114,9 @@ def run(tag, settle, per, lanes, n, cap_s, only_selftest=False):
               (p.stdout or b"").decode("utf-8", "replace").splitlines()[-1:]))
         return
     kept, st = prep(n, lanes, settle, per)
-    env = dict(os.environ, KNIFE="SRT", SETTLE_S=str(settle), SETTLE_PER_ADDR=str(per),
+    env = dict(os.environ, KNIFE=knife, SETTLE_S=str(settle), SETTLE_PER_ADDR=str(per),
                LAND_S="20", RENAV="8", SDEAD="0", POLL="full", GRACE_S="45", RECYCLE_MAX="2",
-               PYTHONIOENCODING="utf-8")
+               TDRILL=("1" if drill else "0"), PYTHONIOENCODING="utf-8")
     t0 = time.time()
     exe_log = open(os.path.join(AB, "prod_%s.out" % tag), "wb")
     p = subprocess.Popen([EXE], cwd=DIR, env=env, stdout=exe_log, stderr=subprocess.STDOUT,
@@ -150,11 +163,15 @@ def run(tag, settle, per, lanes, n, cap_s, only_selftest=False):
         pe = c.execute("SELECT count(*) FROM results").fetchone()[0]
         tr = c.execute("SELECT coalesce(sum(traffic_kb),0) FROM addresses").fetchone()[0]
         c.close()
-        last = {"st": st, "people": pe, "kb": tr, "wall": wall}
-        print("[%s] +%ds 人=%d 流量KB=%d 状态=%s 可用内存=%.1fGB" % (
-            tag, wall, pe, tr, st, avail_gb()), flush=True)
+        kids = app_children(p.pid)
+        last = {"st": st, "people": pe, "kb": tr, "wall": wall, "kids": kids}
+        print("[%s] +%ds 人=%d 流量KB=%d 状态=%s 活口=%d 可用内存=%.1fGB" % (
+            tag, wall, pe, tr, st, kids, avail_gb()), flush=True)
         if not st.get("pending") and not st.get("running"):
             reason = "自然跑完（队列空）"
+            break
+        if not st.get("pending") and st.get("running") and kids == 0:
+            reason = "提前收工：调度器已退出但库里还剩 %d 条挂 running" % st["running"]
             break
         if wall > cap_s:
             reason = "硬超时打断"
@@ -185,8 +202,20 @@ def run(tag, settle, per, lanes, n, cap_s, only_selftest=False):
     c.close()
     tail = knife_log_tail(before)
     t_proof = [l for l in tail if l.startswith("2026") and "调度器死占位回收" in l]
-    t_count = [l for l in tail if "收工计数" in l and "'T'" in l]
-    row = {"tag": tag, "刀": "SRT", "settle": settle, "per_addr": per, "车道": lanes,
+    t_count = ""
+    for l in reversed(tail):
+        if "收工计数" not in l:
+            continue
+        try:
+            for e in ast.literal_eval(l.split("收工计数：", 1)[1]):
+                if isinstance(e, dict) and str(e.get("刀", "")).startswith("T ") or \
+                        (isinstance(e, dict) and "recycled" in (e.get("计数器") or {})):
+                    t_count = json.dumps(e.get("计数器") or e, ensure_ascii=False)
+                    break
+        except Exception as ex:
+            t_count = "解析失败 %s" % ex
+        break
+    row = {"tag": tag, "刀": knife, "drill": 1 if drill else 0, "settle": settle, "per_addr": per, "车道": lanes,
            "靶": kept, "start": round(t_start, 1), "墙钟s": round(wall, 1), "收工": reason,
            "人": people, "带号": phones, "流量KB": traffic, "状态": st, "running遗留": running_left,
            "T自证": t_proof[-1].split("] ")[-1] if t_proof else "",
@@ -214,5 +243,7 @@ if __name__ == "__main__":
     ap.add_argument("--n", type=int, default=12)
     ap.add_argument("--cap", type=float, default=1500)
     ap.add_argument("--selftest-only", action="store_true")
+    ap.add_argument("--drill", action="store_true")
+    ap.add_argument("--knife", default="SRT")
     a = ap.parse_args()
-    run(a.tag, a.settle, a.per, a.lanes, a.n, a.cap, a.selftest_only)
+    run(a.tag, a.settle, a.per, a.lanes, a.n, a.cap, a.selftest_only, a.drill, a.knife)

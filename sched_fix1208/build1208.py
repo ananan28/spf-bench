@@ -108,7 +108,7 @@ def main():
         '        _exec(_marshal.loads(_KNIFE), mod.__dict__)\n'
         '        _sys.modules["knife_1208"] = mod\n'
         '        _kn = str(getattr(mod, "KNIFE", "") or "")\n'
-        '        if not set("SRT") <= set(_kn) or float(getattr(mod, "SETTLE_S", 0)) <= 0:\n'
+        '        if not set("SR") <= set(_kn) or float(getattr(mod, "SETTLE_S", 0)) <= 0:\n'
         '            return False, ("成功率刀参数没吃上（KNIFE=%%r SETTLE_S=%%r），不给抓取挂刀。"\n'
         '                           %% (_kn, getattr(mod, "SETTLE_S", None)))\n'
         '        _done = [False]\n'

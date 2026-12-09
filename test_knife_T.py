@@ -61,14 +61,14 @@ class FakeSched(object):
         self.lanes = list(range(cap))
         self.out = []
 
-    def connect(self):
-        return sqlite3.connect(DB)
+    # 生产形状：出厂调度器类上没有 self.connect，库连接来自模块级 eng.connect()
+    # （app_tps 里 eng 是按核心当场绑的引擎模块）。刀必须自己去 globals 捞 eng。
 
     def _pull_size(self):
         return self.pull
 
     def _release_pending(self, addrs):
-        con = self.connect()
+        con = eng.connect()
         ts = time.strftime("%Y-%m-%d %H:%M:%S")
         for a in addrs:
             con.execute("UPDATE addresses SET status='pending', updated_at=? "
@@ -77,7 +77,7 @@ class FakeSched(object):
         con.close()
 
     def _recover_running(self):
-        con = self.connect()
+        con = eng.connect()
         n = con.execute("UPDATE addresses SET status='pending', updated_at=? WHERE status='running'",
                         (time.strftime("%Y-%m-%d %H:%M:%S"),)).rowcount
         con.commit()
@@ -86,7 +86,7 @@ class FakeSched(object):
 
     def _claim_pending(self, n):
         ts = time.strftime("%Y-%m-%d %H:%M:%S")
-        con = self.connect()
+        con = eng.connect()
         rows = [r[0] for r in con.execute(
             "SELECT address FROM addresses WHERE status='pending' ORDER BY id LIMIT ?", (n,)).fetchall()]
         for a in rows:
@@ -96,7 +96,7 @@ class FakeSched(object):
         return rows
 
     def _pending_left(self):
-        con = self.connect()
+        con = eng.connect()
         c = con.execute("SELECT COUNT(*) c FROM addresses WHERE status IN ('pending','running')").fetchone()[0]
         con.close()
         return c
@@ -108,7 +108,7 @@ class FakeSched(object):
         pass
 
     def _mark_failed(self, address, err):
-        con = self.connect()
+        con = eng.connect()
         con.execute("UPDATE addresses SET status='failed', error=?, updated_at=? "
                     "WHERE address=? AND status IN ('running','pending')",
                     (str(err)[:180], time.strftime("%Y-%m-%d %H:%M:%S"), address))
@@ -133,6 +133,7 @@ def make_engine():
         con.close()
 
     m.process_address = process_address
+    m.connect = lambda: sqlite3.connect(DB)
     sys.modules["engine_spf_Tfake"] = m
     return m
 

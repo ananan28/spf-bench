@@ -665,11 +665,13 @@ def _install_R(spf, core, fps, tps182):
 
 # ────────────────────────────── 刀 T（调度器死占位回收） ──────────────────────────────
 GRACE_S = float(os.environ.get("GRACE_S", "60"))   # 认领后隔几秒才算死占位（盖住 submit→线程起步 的空档）
+TDRILL = (os.environ.get("TDRILL") or "").strip() == "1"  # 台架：认领时故意制造一条卡死的 running，验刀真能捡回
 RECYCLE_MAX = int(os.environ.get("RECYCLE_MAX", "2"))  # 同一条最多捡回重跑几次，再多就判失败，不许无限回锅
 _T_LIVE = {}    # 地址 -> 此刻真的在 process_address 里跑着（计数，防同址重入）
 _T_MINE = {}    # 地址 -> 本进程把它标成「运行中」的时刻（time.time）
 _T_PRISTINE = {}  # 调度器类 -> {方法名: 出厂那个}（类的 __dict__ 是 mappingproxy，不能挂身上）
 _T_TRIES = {}     # 地址 -> 被捡回过几次（超 RECYCLE_MAX 就判失败，不许无限回锅）
+_T_GLS = [None]   # 调度器所在模块的 globals（出厂库连接 eng.connect 挂在那儿），挂载时记下
 
 
 def _sched_cls():
@@ -709,8 +711,31 @@ def _install_T(spf, core, fps, tps182):
     就算还有别的路径漏了行，收尾统计也不会把「调度器自己弄丢的」混进来谎报。
     """
     st = STATS["T"] = {"claim": 0, "recycled": 0, "recycle_calls": 0, "giveup": 0, "hook": 0,
-                       "hook_fail": 0, "err": 0, "live_max": 0, "mine_max": 0,
+                       "hook_fail": 0, "err": 0, "live_max": 0, "mine_max": 0, "drilled": 0, "drill_err": "",
                        "grace_s": GRACE_S, "recycle_max": RECYCLE_MAX}
+
+    def _sched_db(slf):
+        """拿调度器自己那条库连接。出厂 _claim_pending 用的是调度器所在模块的模块级
+        eng.connect()（字节码 LOAD_GLOBAL eng），不是 self.connect()，所以挂载那一刻
+        把原方法的 __globals__ 记下来，回收时走同一条路取连接。"""
+        if callable(getattr(slf, "connect", None)):
+            return slf.connect()
+        for gl in (_T_GLS[0], getattr(type(slf), "__dict__", None)):
+            if not isinstance(gl, dict):
+                continue
+            for name in ("eng", "engine_core", "core"):
+                m = gl.get(name)
+                f = getattr(m, "connect", None) if m is not None else None
+                if not callable(f) and callable(m):
+                    f = m
+                if callable(f):
+                    try:
+                        return f()
+                    except Exception:
+                        pass
+        if callable(getattr(spf, "connect", None)):      # 兜底：核心引擎自己那条连接（同一个库）
+            return spf.connect()
+        raise AttributeError("找不到调度器的库连接（self.connect 不存在，模块globals 里也没 eng.connect）")
 
     def _recycle(self):
         """把「本进程认领过、没进真在跑名单、库里还挂着 running」的行放回 pending，返回条数。
@@ -724,12 +749,16 @@ def _install_T(spf, core, fps, tps182):
             if not cand:
                 return 0
             st["recycle_calls"] += 1
-            con = self.connect()
+            con = _sched_db(self)
             try:
                 ph = ",".join("?" * len(cand))
                 rows = [r[0] for r in con.execute(
                     "SELECT address FROM addresses WHERE status='running' AND address IN (%s)" % ph,
                     cand).fetchall()]
+                for a in cand:                                 # 状态已落定的不用再盯
+                    if a not in rows:
+                        _T_MINE.pop(a, None)
+                        _T_TRIES.pop(a, None)
                 if rows:
                     now = time.strftime("%Y-%m-%d %H:%M:%S")
                     back, dead = [], []
@@ -761,8 +790,9 @@ def _install_T(spf, core, fps, tps182):
                     con.close()
                 except Exception:
                     pass
-        except Exception:
+        except Exception as ex:
             st["err"] += 1
+            st["last_err"] = "%s: %s" % (type(ex).__name__, str(ex)[:160])
             return 0
 
     def _hook_sched():
@@ -777,6 +807,8 @@ def _install_T(spf, core, fps, tps182):
             return True                                    # 叠刀：已经挂过，不再包第二层
         box["_claim_pending"] = orig_claim = cls._claim_pending
         box["_pending_left"] = orig_left = cls._pending_left
+        _T_GLS[0] = getattr(orig_claim, "__globals__", None) or \
+            getattr(sys.modules.get(getattr(cls, "__module__", "")), "__dict__", None)
 
         def claim_t(self, n, _o=orig_claim):
             _recycle(self)
@@ -787,6 +819,33 @@ def _install_T(spf, core, fps, tps182):
                 _T_MINE[str(a)] = now
             if len(_T_MINE) > st["mine_max"]:
                 st["mine_max"] = len(_T_MINE)
+            if TDRILL and not st["drilled"] and got:
+                # 台架专用，复刻事故现场：从还挂着 pending 的真靶里挑一条（没被本轮捞走的那条），
+                # 直接标成 running 并把时间戳拨旧、记进本进程认领名单 —— 它既不会有人跑，
+                # 出厂的 _claim_pending 又只认 pending，于是永远卡在 running。
+                # 挂刀：下次认领前该被捡回 pending 重排跑完；不挂刀：整轮带着它提前收工。
+                try:
+                    cvs = _sched_db(self)
+                    try:
+                        ph2 = ",".join("?" * len(got))
+                        row = cvs.execute("SELECT address FROM addresses WHERE status='pending' "
+                                          "AND address NOT IN (%s) ORDER BY id LIMIT 1" % ph2,
+                                          list(got)).fetchone()
+                        if row:
+                            v = str(row[0])
+                            cvs.execute("UPDATE addresses SET status='running', updated_at=? "
+                                        "WHERE address=?", (time.strftime(
+                                            "%Y-%m-%d %H:%M:%S", time.localtime(time.time() - 9999)), v))
+                            cvs.commit()
+                            _T_MINE[v] = time.time() - 9999
+                            st["drilled"] = 1
+                    finally:
+                        try:
+                            cvs.close()
+                        except Exception:
+                            pass
+                except Exception as ex:
+                    st["drill_err"] = "%s: %s" % (type(ex).__name__, str(ex)[:120])
             return got
 
         def left_t(self, *a, **kw):
