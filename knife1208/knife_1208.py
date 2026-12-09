@@ -12,7 +12,7 @@ import json
 import os
 import time
 
-KNIFE = "".join(c for c in (os.environ.get("KNIFE") or "Z").upper() if c in "NZGKASR")
+KNIFE = "".join(c for c in (os.environ.get("KNIFE") or "Z").upper() if c in "NZGKASRT")
 STATS = {}
 
 
@@ -663,6 +663,171 @@ def _install_R(spf, core, fps, tps182):
             {"计数器": st}]
 
 
+# ────────────────────────────── 刀 T（调度器死占位回收） ──────────────────────────────
+GRACE_S = float(os.environ.get("GRACE_S", "60"))   # 认领后隔几秒才算死占位（盖住 submit→线程起步 的空档）
+RECYCLE_MAX = int(os.environ.get("RECYCLE_MAX", "2"))  # 同一条最多捡回重跑几次，再多就判失败，不许无限回锅
+_T_LIVE = {}    # 地址 -> 此刻真的在 process_address 里跑着（计数，防同址重入）
+_T_MINE = {}    # 地址 -> 本进程把它标成「运行中」的时刻（time.time）
+_T_PRISTINE = {}  # 调度器类 -> {方法名: 出厂那个}（类的 __dict__ 是 mappingproxy，不能挂身上）
+_T_TRIES = {}     # 地址 -> 被捡回过几次（超 RECYCLE_MAX 就判失败，不许无限回锅）
+
+
+def _sched_cls():
+    """找调度器类。install() 是 engine_spf 首次导入那一刻触发的，此时 app_tps 的类还没定义完
+    （模块第 77 行就在挂刀，类在 660 行之后），所以必须延迟到第一次真派发时再找。"""
+    import sys
+    for m in list(sys.modules.values()):
+        d = getattr(m, "__dict__", None)
+        if not isinstance(d, dict):
+            continue
+        for v in list(d.values()):
+            if (isinstance(v, type)
+                    and all(callable(getattr(v, n, None))
+                            for n in ("_claim_pending", "_release_pending", "_pull_size"))):
+                return v
+    return None
+
+
+def _install_T(spf, core, fps, tps182):
+    """修「库里还剩 N 条却提前停下」：只换两个方法对象，生产字节码一字不改。
+
+    出厂链路（1207 字节码 app_tps.py）：
+      · _claim_pending 只 SELECT status='pending'，再 UPDATE ... WHERE address=? 标 running；
+      · _recover_running 注释写明「只在本轮还没派发任何东西时调用」，work() 也真的只在开头调一次；
+      · 于是本轮里任何落库漏掉、行还挂在 running 的地址，之后永远捞不到：work() 第 857 行
+        「queue 空才去认领」→ 认领回空 → 第 885 行 `not futures and not queue` 立刻 break，
+        打「停下了（库里还剩 N 条待处理，却一条都没捞到 —— 这是异常，不是跑完）」。
+      实测样本：10 条的库跑到第 9 条就报「还剩 1 条」，那 1 条挂在 running、results 里 0 行。
+
+    为什么只包 _claim_pending 就够：出厂那个 break 之前，第 858 行必然先调一次
+    _claim_pending —— 那就是唯一也是充分的插入点。回收判据不打折：
+      · 真在跑的名单取自己包 engine_spf.process_address 的 address —— 权威、不用猜队列顺序；
+      · work() 只在 queue 为空时才调 _claim_pending，所以「本进程认领过 + 没在跑 + 库里还挂
+        running」的行必然已经没人管了，放回 pending 让本轮重新派发，不会重复跑；
+      · 只碰本进程认领过的地址：别的轮次、别的核心留下的 running 行一条都不动。
+    再包一层 _pending_left 当兜底：它只在第 886 行（也就是即将放弃那一刻）被调，
+    就算还有别的路径漏了行，收尾统计也不会把「调度器自己弄丢的」混进来谎报。
+    """
+    st = STATS["T"] = {"claim": 0, "recycled": 0, "recycle_calls": 0, "giveup": 0, "hook": 0,
+                       "hook_fail": 0, "err": 0, "live_max": 0, "mine_max": 0,
+                       "grace_s": GRACE_S, "recycle_max": RECYCLE_MAX}
+
+    def _recycle(self):
+        """把「本进程认领过、没进真在跑名单、库里还挂着 running」的行放回 pending，返回条数。
+
+        同一条捡回 RECYCLE_MAX 次还是没落状态，就直接判 failed：宁可它进 UI 的失败队列让人
+        一键重跑，也不能让刀跟它死循环 —— 无限回锅 = 一条地址吃光整个库的流量。
+        """
+        try:
+            cut = time.time() - GRACE_S
+            cand = [a for a, t0 in _T_MINE.items() if a not in _T_LIVE and t0 <= cut]
+            if not cand:
+                return 0
+            st["recycle_calls"] += 1
+            con = self.connect()
+            try:
+                ph = ",".join("?" * len(cand))
+                rows = [r[0] for r in con.execute(
+                    "SELECT address FROM addresses WHERE status='running' AND address IN (%s)" % ph,
+                    cand).fetchall()]
+                if rows:
+                    now = time.strftime("%Y-%m-%d %H:%M:%S")
+                    back, dead = [], []
+                    for a in rows:
+                        _T_TRIES[a] = _T_TRIES.get(a, 0) + 1
+                        (back if _T_TRIES[a] <= RECYCLE_MAX else dead).append(a)
+                    if back:
+                        con.executemany(
+                            "UPDATE addresses SET status='pending', updated_at=? "
+                            "WHERE address=? AND status='running'",
+                            [(now, a) for a in back])
+                    if dead:
+                        con.executemany(
+                            "UPDATE addresses SET status='failed', error=?, updated_at=? "
+                            "WHERE address=? AND status='running'",
+                            [("占位没人跑：捡回重跑%d次仍没落状态（刀T判失败，可一键重试）" % RECYCLE_MAX,
+                              now, a) for a in dead])
+                        st["giveup"] += len(dead)
+                        for a in dead:
+                            _T_MINE.pop(a, None)
+                    con.commit()
+                    st["recycled"] += len(back)
+                    for a in back:
+                        _T_MINE.pop(a, None)
+                    return len(rows)
+                return 0
+            finally:
+                try:
+                    con.close()
+                except Exception:
+                    pass
+        except Exception:
+            st["err"] += 1
+            return 0
+
+    def _hook_sched():
+        if st["hook"]:
+            return True
+        cls = _sched_cls()
+        if cls is None:
+            st["hook_fail"] += 1
+            return False
+        box = _T_PRISTINE.setdefault(cls, {})
+        if getattr(cls._claim_pending, "_is_T", False):
+            return True                                    # 叠刀：已经挂过，不再包第二层
+        box["_claim_pending"] = orig_claim = cls._claim_pending
+        box["_pending_left"] = orig_left = cls._pending_left
+
+        def claim_t(self, n, _o=orig_claim):
+            _recycle(self)
+            got = list(_o(self, n) or [])
+            st["claim"] += 1
+            now = time.time()
+            for a in got:
+                _T_MINE[str(a)] = now
+            if len(_T_MINE) > st["mine_max"]:
+                st["mine_max"] = len(_T_MINE)
+            return got
+
+        def left_t(self, *a, **kw):
+            _recycle(self)
+            return orig_left(self, *a, **kw)
+
+        claim_t._is_T = True
+        left_t._is_T = True
+        cls._claim_pending = claim_t
+        cls._pending_left = left_t
+        st["hook"] = 1
+        return True
+
+    orig_pa = spf.__dict__.setdefault("_KNIFE_PRISTINE_PA", spf.process_address)
+
+    def process_address_t(*a, **kw):
+        address = str(a[0] if a else kw.get("address") or "")
+        _T_LIVE[address] = _T_LIVE.get(address, 0) + 1
+        if len(_T_LIVE) > st["live_max"]:
+            st["live_max"] = len(_T_LIVE)
+        _hook_sched()
+        try:
+            return orig_pa(*a, **kw)
+        finally:
+            if _T_LIVE.get(address, 0) <= 1:
+                _T_LIVE.pop(address, None)
+            else:
+                _T_LIVE[address] -= 1
+
+    spf.process_address = process_address_t
+    _hook_sched()                                # 类已定义就当场挂上，还没定义等首次派发补挂
+    same = getattr(spf, "process_address") is not orig_pa
+    return [{"刀": "T 调度器死占位回收（认领前先捡回「挂着 running 又没人跑」的行，宽限 %.0fs，"
+             "只认本进程认领过的）" % GRACE_S,
+             "挂载": "engine_spf.process_address + <调度器类>._claim_pending/_pending_left"
+                     "（首次派发时找类再挂；生产字节码一字未改）",
+             "自证": "PASS 引擎与调度器两处都换上了" if (same and st["hook"]) else
+                     "PARTIAL 引擎已挂、调度器类还没等到（首次派发后自动补挂）" if same else "FAIL 没挂上",
+             "计数器": st}]
+
+
 def install(spf, core, fps, tps182):
     proof = []
     for kn in KNIFE:                        # KNIFE 可叠：N / Z / G / K / ZGK
@@ -678,6 +843,8 @@ def install(spf, core, fps, tps182):
             proof += _install_S(spf, core, fps, tps182)
         elif kn == "R":
             proof += _install_R(spf, core, fps, tps182)
+        elif kn == "T":
+            proof += _install_T(spf, core, fps, tps182)
     if not proof:
-        raise SystemExit("KNIFE 只认 N/Z/G/K/A/S/R 的组合（如 SR），现在=%r" % KNIFE)
+        raise SystemExit("KNIFE 只认 N/Z/G/K/A/S/R/T 的组合（如 SR、SRT），现在=%r" % KNIFE)
     return proof
