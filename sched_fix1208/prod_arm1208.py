@@ -1,0 +1,218 @@
+# -*- coding: utf-8 -*-
+"""生产线单臂驱动（真 exe、真调度器、隐藏窗、低打扰）。
+
+  python prod_arm1208.py --tag P40 --settle 40 --per 2 --lanes 4 --n 12
+  python prod_arm1208.py --tag P15 --settle 15 --per 1 --lanes 4 --n 12 --selftest-only
+
+口径：
+  · 靶 = smoke_prod 库里已经出过数据的老址，按地址文本排序取前 n 条，两臂用同一批；
+    起手把这 n 条清成 pending、results 表清空、其余行删掉，产量只可能来自这一臂。
+  · 净产出 = 收工时 results 行数（人）与墙钟；流量 = addresses.traffic_kb 求和。
+  · 刀 T 是否真挂上，只认 exe 自己写的 成功率刀.txt（自证/收工计数两处）。
+  · 输出不含地址文本、号码、姓名，只有计数与标签。
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import sqlite3
+import subprocess
+import sys
+import time
+
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+HERE = os.path.dirname(os.path.abspath(__file__))
+DIR = os.path.join(HERE, "smoke_prod")
+EXE = os.path.join(DIR, "TPS抓取器1208.exe")
+SRC = os.path.join(HERE, "out", "TPS抓取器1208.exe")
+DB = os.path.join(DIR, "tps_data.db")
+KNIFE_LOG = os.path.join(DIR, "成功率刀.txt")
+AB = os.path.join(HERE, "ab")
+OUTJ = os.path.join(AB, "prod_pair.jsonl")
+MEM_FLOOR_GB = float(os.environ.get("PMEM_FLOOR", "2.2"))
+PAT = re.compile(r"\[\+\s*(\d+)s")
+
+
+def avail_gb():
+    import ctypes
+
+    class MS(ctypes.Structure):
+        _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                    ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                    ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                    ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                    ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+
+    m = MS()
+    m.dwLength = ctypes.sizeof(MS)
+    ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
+    return m.ullAvailPhys / 2 ** 30
+
+
+def con():
+    c = sqlite3.connect(DB, timeout=20)
+    c.execute("PRAGMA busy_timeout=20000")
+    return c
+
+
+def prep(n, lanes, settle, per):
+    """清场：n 条老址置 pending、其余地址行删掉、results 清空、并发写死。"""
+    c = con()
+    have = [r[0] for r in c.execute("SELECT count(*) FROM addresses WHERE status='done'").fetchall()]
+    old = [r[0] for r in c.execute(
+        "SELECT address FROM addresses WHERE status='done' AND people>0 GROUP BY address "
+        "ORDER BY MAX(people) DESC, address LIMIT ?", (n,))]
+    if len(old) < n:
+        old += [r[0] for r in c.execute(
+            "SELECT address FROM addresses WHERE status<>'done' AND address NOT IN (%s) "
+            "ORDER BY address LIMIT ?" % ",".join("?" * len(old)), list(old) + [n - len(old)])]
+    if len(old) < n:
+        c.close()
+        raise SystemExit("库里凑不出 %d 条靶（只有 %d）" % (n, len(old)))
+    keep = set(old)
+    c.execute("DELETE FROM addresses WHERE address NOT IN (%s)" % ",".join("?" * len(old)), list(old))
+    c.execute("UPDATE addresses SET status='pending', people=0, records=0, traffic_kb=0, error=''")
+    c.execute("DELETE FROM results")
+    c.execute("DELETE FROM sqlite_sequence WHERE name='results'")
+    c.execute("UPDATE settings SET value=? WHERE key='concurrency'", (str(lanes),))
+    c.execute("UPDATE settings SET value=? WHERE key='core'", ("spf",))
+    c.commit()
+    st = dict(c.execute("SELECT status, count(*) FROM addresses GROUP BY status").fetchall())
+    c.close()
+    return len(keep), st
+
+
+def knife_log_tail(after):
+    if not os.path.exists(KNIFE_LOG):
+        return []
+    with open(KNIFE_LOG, encoding="utf-8", errors="replace") as f:
+        lines = f.read().splitlines()
+    return lines[after:]
+
+
+def run(tag, settle, per, lanes, n, cap_s, only_selftest=False):
+    if os.path.exists(SRC):
+        shutil.copy2(SRC, EXE)
+    before = len(knife_log_tail(0))
+    if only_selftest:
+        p = subprocess.run([EXE, "--selftest"], cwd=DIR, capture_output=True, timeout=600)
+        print("selftest rc=%d 尾行：%s" % (p.returncode,
+              (p.stdout or b"").decode("utf-8", "replace").splitlines()[-1:]))
+        return
+    kept, st = prep(n, lanes, settle, per)
+    env = dict(os.environ, KNIFE="SRT", SETTLE_S=str(settle), SETTLE_PER_ADDR=str(per),
+               LAND_S="20", RENAV="8", SDEAD="0", POLL="full", GRACE_S="45", RECYCLE_MAX="2",
+               PYTHONIOENCODING="utf-8")
+    t0 = time.time()
+    exe_log = open(os.path.join(AB, "prod_%s.out" % tag), "wb")
+    p = subprocess.Popen([EXE], cwd=DIR, env=env, stdout=exe_log, stderr=subprocess.STDOUT,
+                         creationflags=0x00000008 | 0x00000200)
+    print("[%s] 已起 pid=%d 靶=%d 道=%d settle=%s×%s" % (tag, p.pid, kept, lanes, settle, per), flush=True)
+    app = None
+    for _ in range(45):
+        time.sleep(2)
+        try:
+            from pywinauto import Application
+            app = Application(backend="uia").connect(path=EXE)
+            break
+        except Exception:
+            if p.poll() is not None:
+                raise SystemExit("[%s] exe 起来就退了 rc=%s" % (tag, p.returncode))
+    if app is None:
+        p.kill()
+        raise SystemExit("[%s] 连不上窗口" % tag)
+    win = app.window(title_re=".*TPS.*")
+    win.wait("exists", timeout=90)
+    try:
+        win.minimize()
+    except Exception:
+        pass
+    clicked = None
+    for name in ("开始", "▶ 开始", "Start"):
+        try:
+            btn = win.child_window(title_re=".*" + name + ".*", control_type="Button")
+            btn.wait("exists", timeout=5)
+            btn.click()
+            clicked = name
+            break
+        except Exception:
+            continue
+    print("[%s] 点了 %s" % (tag, clicked), flush=True)
+    t_start = time.time()
+    reason = "到点"
+    last = {}
+    while True:
+        time.sleep(10)
+        wall = time.time() - t_start
+        c = con()
+        st = dict(c.execute("SELECT status, count(*) FROM addresses GROUP BY status").fetchall())
+        pe = c.execute("SELECT count(*) FROM results").fetchone()[0]
+        tr = c.execute("SELECT coalesce(sum(traffic_kb),0) FROM addresses").fetchone()[0]
+        c.close()
+        last = {"st": st, "people": pe, "kb": tr, "wall": wall}
+        print("[%s] +%ds 人=%d 流量KB=%d 状态=%s 可用内存=%.1fGB" % (
+            tag, wall, pe, tr, st, avail_gb()), flush=True)
+        if not st.get("pending") and not st.get("running"):
+            reason = "自然跑完（队列空）"
+            break
+        if wall > cap_s:
+            reason = "硬超时打断"
+            break
+        if avail_gb() < MEM_FLOOR_GB:
+            reason = "内存地板保护中止"
+            break
+        if p.poll() is not None:
+            reason = "进程自己退了 rc=%s" % p.returncode
+            break
+    try:
+        win.close()
+    except Exception:
+        pass
+    for _ in range(30):
+        if p.poll() is not None:
+            break
+        time.sleep(2)
+    if p.poll() is None:
+        p.kill()
+    wall = time.time() - t_start
+    c = con()
+    st = dict(c.execute("SELECT status, count(*) FROM addresses GROUP BY status").fetchall())
+    people = c.execute("SELECT count(*) FROM results").fetchone()[0]
+    phones = c.execute("SELECT count(*) FROM results WHERE coalesce(phones,'')<>''").fetchone()[0]
+    traffic = c.execute("SELECT coalesce(sum(traffic_kb),0) FROM addresses").fetchone()[0]
+    running_left = c.execute("SELECT count(*) FROM addresses WHERE status='running'").fetchone()[0]
+    c.close()
+    tail = knife_log_tail(before)
+    t_proof = [l for l in tail if l.startswith("2026") and "调度器死占位回收" in l]
+    t_count = [l for l in tail if "收工计数" in l and "'T'" in l]
+    row = {"tag": tag, "刀": "SRT", "settle": settle, "per_addr": per, "车道": lanes,
+           "靶": kept, "start": round(t_start, 1), "墙钟s": round(wall, 1), "收工": reason,
+           "人": people, "带号": phones, "流量KB": traffic, "状态": st, "running遗留": running_left,
+           "T自证": t_proof[-1].split("] ")[-1] if t_proof else "",
+           "T计数": t_count[-1].split("收工计数：")[-1] if t_count else "",
+           "峰值可用内存GB": round(avail_gb(), 2)}
+    if wall > 0:
+        row["人每分钟"] = round(people * 60.0 / wall, 2)
+        row["MB每小时"] = round(traffic / 1024.0 * 3600.0 / wall, 1)
+    os.makedirs(AB, exist_ok=True)
+    with open(OUTJ, "a", encoding="utf-8") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    print("[%s] 收工 %s 墙钟=%.0fs 人=%d 人/分=%s 流量MB=%.1f 遗留running=%d" % (
+        tag, reason, wall, people, row.get("人每分钟"), traffic / 1024.0, running_left), flush=True)
+    print("[%s] T自证：%s" % (tag, row["T自证"][:200]), flush=True)
+    print("[%s] T计数：%s" % (tag, row["T计数"][:300]), flush=True)
+    return row
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tag", required=True)
+    ap.add_argument("--settle", type=float, default=40)
+    ap.add_argument("--per", type=int, default=2)
+    ap.add_argument("--lanes", type=int, default=4)
+    ap.add_argument("--n", type=int, default=12)
+    ap.add_argument("--cap", type=float, default=1500)
+    ap.add_argument("--selftest-only", action="store_true")
+    a = ap.parse_args()
+    run(a.tag, a.settle, a.per, a.lanes, a.n, a.cap, a.selftest_only)
