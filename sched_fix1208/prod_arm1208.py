@@ -277,15 +277,24 @@ def run(tag, settle, per, lanes, n, cap_s, only_selftest=False, drill=False, kni
         csvp = "导出失败 %s" % ex
     tail = knife_log_tail(before)
     t_proof = [l for l in tail if l.startswith("2026") and "调度器死占位回收" in l]
+    u_proof = ""
+    for l in tail:
+        if "U 美国时区随机" in l:
+            u_proof = l.split("] ")[-1][:400]
     t_count = ""
+    u_count = ""
     for l in reversed(tail):
         if "收工计数" not in l:
             continue
         try:
             for e in ast.literal_eval(l.split("收工计数：", 1)[1]):
-                if isinstance(e, dict) and ("recycled" in (e.get("计数器") or {})):
-                    t_count = json.dumps(e["计数器"], ensure_ascii=False)
-                    break
+                if not isinstance(e, dict):
+                    continue
+                c0 = e.get("计数器") or {}
+                if not t_count and "recycled" in c0:
+                    t_count = json.dumps(c0, ensure_ascii=False)
+                if not u_count and "开实例" in c0:
+                    u_count = json.dumps(c0, ensure_ascii=False)
         except Exception as ex:
             t_count = "解析失败 %s" % ex
         break
@@ -294,7 +303,7 @@ def run(tag, settle, per, lanes, n, cap_s, only_selftest=False, drill=False, kni
            "收工": reason, "界面话术": ui,
            "csv": csvp, "人": people, "带号": phones, "流量KB": traffic, "状态": st, "running遗留": running_left,
            "原因": reasons, "T自证": t_proof[-1].split("] ")[-1] if t_proof else "",
-           "T计数": t_count,
+           "T计数": t_count, "U自证": u_proof, "U计数": u_count,
            "峰值可用内存GB": round(avail_gb(), 2)}
     if wall > 0:
         row["人每分钟"] = round(people * 60.0 / wall, 2)
@@ -306,6 +315,8 @@ def run(tag, settle, per, lanes, n, cap_s, only_selftest=False, drill=False, kni
         tag, reason, wall, people, row.get("人每分钟"), traffic / 1024.0, running_left, csvp), flush=True)
     print("[%s] T自证：%s" % (tag, row["T自证"][:200]), flush=True)
     print("[%s] T计数：%s" % (tag, row["T计数"][:300]), flush=True)
+    print("[%s] U自证：%s" % (tag, row["U自证"][:200]), flush=True)
+    print("[%s] U计数：%s" % (tag, row["U计数"][:400]), flush=True)
     return row
 
 

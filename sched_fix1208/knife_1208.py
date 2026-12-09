@@ -10,9 +10,10 @@ install() 必须返回含函数名 + 生效计数的自证清单；返回空 = �
 import asyncio
 import json
 import os
+import random
 import time
 
-KNIFE = "".join(c for c in (os.environ.get("KNIFE") or "Z").upper() if c in "NZGKASRT")
+KNIFE = "".join(c for c in (os.environ.get("KNIFE") or "Z").upper() if c in "NZGKASRTU")
 STATS = {}
 
 
@@ -663,6 +664,98 @@ def _install_R(spf, core, fps, tps182):
             {"计数器": st}]
 
 
+# ────────────────────────────── 刀 U（美国时区 + WebRTC 闸 + 视口随机） ──────────────────────────────
+# 三条改动分别落在不同层，原因是「会不会污染别的实例」：
+#   · WebRTC 闸 = 常量 → 一次性追加进 fps.BROWSER_ARGS（全局，逐实例追加会把列表越滚越长）；
+#   · 时区/视口 = 每实例不同 → 包 fps._open_browser，在它返回 (browser, tab) 之后、
+#     任何 tab.get() 之前对本实例的 tab 发 CDP（SPF 全链路不开新 tab，一包就全覆盖）。
+U_TZ = [x.strip() for x in (os.environ.get("TZPOOL") or
+        "America/Chicago,America/New_York,America/Denver,America/Los_Angeles").split(",") if x.strip()]
+U_SIZES = []
+for _s in (os.environ.get("SIZEPOOL") or
+           "1920x1080,1536x864,1440x900,1366x768,1600x900").split(","):
+    _m = _re_mod.match(r"(\d+)\s*[xX*]\s*(\d+)", _s.strip())
+    if _m:
+        U_SIZES.append((int(_m.group(1)), int(_m.group(2))))
+U_WEBRTC = "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"
+
+
+def _u_tab(out):
+    """从 _open_browser 的返回值（出厂是 (browser, tab)）里认出 tab：只认同时有 send/evaluate 的那个。"""
+    for o in (out if isinstance(out, (tuple, list)) else [out]):
+        if hasattr(o, "send") and hasattr(o, "evaluate"):
+            return o
+    return None
+
+
+async def _u_eval(tab, expr):
+    v = await tab.evaluate(expr, await_promise=False)
+    return getattr(v, "value", v)      # nodriver 有时给回 RemoteObject 而不是值
+
+
+def _install_U(spf, core, fps, tps182):
+    st = STATS["U"] = {"开实例": 0, "时区读数": {}, "偏移读数": {}, "视口读数": {}, "语言读数": {},
+                       "时区生效": 0, "时区未变": 0, "webrtc入参": 0, "err": 0, "last_err": ""}
+    if not U_TZ or not U_SIZES:
+        return [{"刀": "U 时区+WebRTC+视口随机", "自证": "FAIL 池子空 TZ=%r SIZE=%r" % (U_TZ, U_SIZES)}]
+    # 1) WebRTC 闸（全局常量）
+    try:
+        ba = fps.BROWSER_ARGS
+        if not any(U_WEBRTC in str(a) for a in ba):
+            ba.append(U_WEBRTC)
+        st["webrtc入参"] = sum(1 for a in fps.BROWSER_ARGS if U_WEBRTC in str(a))
+    except Exception as e:
+        st["err"] += 1
+        st["last_err"] = "webrtc:" + repr(e)[:110]
+
+    orig = fps.__dict__.setdefault("_KNIFE_PRISTINE_open_browser", fps._open_browser)
+
+    async def wrap(*args, **kw):
+        out = await orig(*args, **kw)
+        tab = _u_tab(out)
+        if tab is None:
+            st["err"] += 1
+            st["last_err"] = "认不出tab:" + type(out).__name__
+            return out
+        tz = random.choice(U_TZ)
+        w, h = random.choice(U_SIZES)
+        try:
+            from nodriver import cdp
+            await tab.send(cdp.emulation.set_timezone_override(tz))
+            await tab.send(cdp.emulation.set_locale_override("en-US"))
+            try:    # 只改宽高：先读回当前坐标，绝不把隐藏中的窗挪回屏内
+                _wid, b = await tab.get_window()
+                left = getattr(b, "left", None)
+                top = getattr(b, "top", None)
+                if left is None or top is None:
+                    left = top = -32000
+                await tab.set_window_state(int(left), int(top), w, h, "normal")
+            except Exception as e:
+                st["err"] += 1
+                st["last_err"] = "win:" + repr(e)[:110]
+            await asyncio.sleep(0.15)
+            got = str(await _u_eval(tab, "Intl.DateTimeFormat().resolvedOptions().timeZone"))
+            off = str(await _u_eval(tab, "new Date().getTimezoneOffset()"))
+            lang = str(await _u_eval(tab, "navigator.language"))
+            vp = str(await _u_eval(tab, "innerWidth + 'x' + innerHeight"))
+            st["开实例"] += 1
+            for key, val in (("时区读数", got), ("偏移读数", off), ("视口读数", vp), ("语言读数", lang)):
+                st[key][val] = st[key].get(val, 0) + 1
+            st["时区生效" if got == tz else "时区未变"] += 1
+        except Exception as e:
+            st["err"] += 1
+            st["last_err"] = "apply:" + repr(e)[:110]
+        return out
+
+    fps._open_browser = wrap
+    same = orig is fps.__dict__.get("_KNIFE_PRISTINE_open_browser")
+    return [{"刀": "U 美国时区随机(%d个)+WebRTC闸+视口随机(%d档)" % (len(U_TZ), len(U_SIZES)),
+             "挂载": "engine_fps._open_browser / engine_fps.BROWSER_ARGS",
+             "自证": "PASS 包的是出厂那个" if same else "FAIL 出厂锚点被换过",
+             "池子": {"tz": U_TZ, "size": ["%dx%d" % s for s in U_SIZES], "webrtc": st["webrtc入参"] == 1}},
+            {"计数器": st}]
+
+
 # ────────────────────────────── 刀 T（调度器死占位回收） ──────────────────────────────
 GRACE_S = float(os.environ.get("GRACE_S", "60"))   # 认领后隔几秒才算死占位（盖住 submit→线程起步 的空档）
 TDRILL = (os.environ.get("TDRILL") or "").strip() == "1"  # 台架：认领时故意制造一条卡死的 running，验刀真能捡回
@@ -903,8 +996,10 @@ def install(spf, core, fps, tps182):
             proof += _install_R(spf, core, fps, tps182)
         elif kn == "T":
             proof += _install_T(spf, core, fps, tps182)
+        elif kn == "U":
+            proof += _install_U(spf, core, fps, tps182)
     if TDRILL and "T" not in KNIFE:            # 对照臂：只制造卡死行，不回收
         proof += _install_T(spf, core, fps, tps182, recycle_on=False)
     if not proof:
-        raise SystemExit("KNIFE 只认 N/Z/G/K/A/S/R/T 的组合（如 SR、SRT），现在=%r" % KNIFE)
+        raise SystemExit("KNIFE 只认 N/Z/G/K/A/S/R/T/U 的组合（如 SR、SRTU），现在=%r" % KNIFE)
     return proof
