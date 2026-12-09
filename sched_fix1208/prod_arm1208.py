@@ -249,6 +249,17 @@ def run(tag, settle, per, lanes, n, cap_s, only_selftest=False, drill=False, kni
     traffic = c.execute("SELECT coalesce(sum(traffic_kb),0) FROM addresses WHERE address IN (%s)" % ph,
                         list(targets)).fetchone()[0]
     running_left = c.execute("SELECT count(*) FROM addresses WHERE status='running'").fetchone()[0]
+    reasons = {}
+    for e, k in c.execute("SELECT error, count(*) FROM addresses WHERE address IN (%s) "
+                          "GROUP BY error" % ph, list(targets)).fetchall():
+        t = str(e or "").strip()
+        if not t:
+            key = "空(跑成功)"
+        elif re.search(r"https?://|\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}", t):
+            key = "带网址异常(%s)" % (re.match(r"[A-Za-z]+(?:\.[A-Za-z]+)*", t.replace("https://", "").replace("http://", "")).group(0)[:24] if re.match(r"[A-Za-z.]+", t.replace("https://", "").replace("http://", "")) else "URL")
+        else:
+            key = t[:24]
+        reasons[key] = reasons.get(key, 0) + k
     c.close()
     csvp = ""
     try:
@@ -282,7 +293,7 @@ def run(tag, settle, per, lanes, n, cap_s, only_selftest=False, drill=False, kni
            "靶": len(targets), "备用行": len(spare), "start": round(t_start, 1), "墙钟s": round(wall, 1),
            "收工": reason, "界面话术": ui,
            "csv": csvp, "人": people, "带号": phones, "流量KB": traffic, "状态": st, "running遗留": running_left,
-           "T自证": t_proof[-1].split("] ")[-1] if t_proof else "",
+           "原因": reasons, "T自证": t_proof[-1].split("] ")[-1] if t_proof else "",
            "T计数": t_count,
            "峰值可用内存GB": round(avail_gb(), 2)}
     if wall > 0:
