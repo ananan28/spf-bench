@@ -1,0 +1,24 @@
+ev1   base  wd=true  首响429  PASS=0 t=None   ifr=0 429x1 6KB 10s 
+ev2   clean wd=false 首响429  PASS=0 t=None   ifr=0 429x1 7KB 10s 
+ev3   base  wd=true  首响429  PASS=0 t=None   ifr=0 429x1 7KB 11s 
+ev6   clean wd=false 首响429  PASS=0 t=None   ifr=0 429x1 7KB 11s 
+ev5   base  wd=true  首响429  PASS=0 t=None   ifr=0 429x1 6KB 14s 
+ev7   base  wd=true  首响429  PASS=0 t=None   ifr=0 429x1 7KB 13s 
+ev8   clean wd=false 首响429  PASS=0 t=None   ifr=0 429x1 7KB 11s 
+ev10  clean wd=false 首响429  PASS=0 t=None   ifr=0 429x1 9KB 9s 
+ev11  base  wd=true  首响429  PASS=0 t=None   ifr=0 429x1 7KB 9s 
+ev12  clean wd=false 首响429  PASS=0 t=None   ifr=0 429x1 7KB 11s 
+ev9   base  wd=true  首响0    PASS=0 t=None   ifr=0 429x0 0KB 24s ErrorPage.goto: net::ERR_CONNE
+ev13  base  wd=true  首响429  PASS=0 t=None   ifr=0 429x1 7KB 11s 
+ev14  clean wd=false 首响429  PASS=0 t=None   ifr=0 429x1 7KB 10s 
+ev15  base  wd=true  首响429  PASS=0 t=None   ifr=0 429x1 6KB 10s 
+ev16  clean wd=false 首响429  PASS=0 t=None   ifr=0 429x1 7KB 10s 
+ev17  base  wd=true  首响429  PASS=0 t=None   ifr=0 429x1 7KB 10s 
+ev18  clean wd=false 首响429  PASS=0 t=None   ifr=0 429x1 6KB 10s 
+ev19  base  wd=true  首响429  PASS=0 t=None   ifr=0 429x1 7KB 10s 
+ev20  clean wd=false 首响429  PASS=0 t=None   ifr=0 429x1 6KB 13s 
+ev4   clean wd=false 首响403  PASS=0 t=None   ifr=0 429x1 7KB 155s 
+
+=== 交错 A/B，副20 墙钟157s ===
+  base   wd=true 副10 首响分布{429: 9, 0: 1} 自过0(0%) 过人秒- 人链0 手机0 秒/副12.1
+  clean  wd=false 副10 首响分布{429: 9, 403: 1} 自过0(0%) 过人秒- 人链0 手机0 秒/副25.0

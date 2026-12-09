@@ -1,0 +1,29 @@
+ev3   L6AP4Q53A2PW ip=174.177.107.79  goto 4.9s doc=[307, 429] flow=
+ev1   L7G66S6LR5DZ ip=73.152.16.86    goto 7.6s doc=[307, 429] flow=
+ev2   LS435DUNS2DB ip=104.61.130.29   goto 11.6s doc=[307, 429] flow=
+ev3   L6AP4Q53A2PW gated=1 clr=0 PASS=0 ifr=0 resp=0 doc429=2 dur=241
+ev2   LS435DUNS2DB gated=1 clr=0 PASS=0 ifr=0 resp=0 doc429=3 dur=243
+ev1   L7G66S6LR5DZ gated=1 clr=0 PASS=0 ifr=0 resp=0 doc429=2 dur=244
+ev4   LZ5E2LR91JOX ip=73.251.214.211  goto 8.0s doc=[307, 429] flow=
+ev5   LF4AL9DP8XVT ip=204.228.153.224 goto 6.2s doc=[307, 403] flow=
+ev6   L6ENL87DAC76 ip=104.34.78.245   goto 7.0s doc=[307, 429] flow=
+ev5   LF4AL9DP8XVT gated=1 clr=1 PASS=1 ifr=2 resp=0 doc429=0 dur=152
+ev7   LFWMPL7AUR16 ip=184.164.117.100 goto 7.8s doc=[307, 403] flow=
+ev4   LZ5E2LR91JOX gated=1 clr=0 PASS=0 ifr=0 resp=0 doc429=4 dur=244
+ev6   L6ENL87DAC76 gated=1 clr=0 PASS=0 ifr=0 resp=0 doc429=2 dur=243
+ev9   LSO7DN3FYKYH ip=148.74.23.206   goto 4.5s doc=[307, 429] flow=
+ev8   L97LYD30EURX ip=99.155.93.252   goto 18.2s doc=[307, 429] flow=
+ev7   LFWMPL7AUR16 gated=1 clr=0 PASS=0 ifr=0 resp=0 doc429=1 dur=244
+ev9   LSO7DN3FYKYH gated=1 clr=0 PASS=0 ifr=0 resp=0 doc429=5 dur=241
+ev8   L97LYD30EURX gated=1 clr=0 PASS=0 ifr=0 resp=0 doc429=2 dur=244
+
+[lot] N=9 并发3 墙钟730s 拦门9 门开1 自过1 带票0 有4298 人链1 手机0
+ev3   L6AP4Q53A2PW  ip=174.177.107.79  gate=0.0   clr=None   pass=None   doc=307,429,429  Just a moment... body { margin: 0; font-fam
+ev2   LS435DUNS2DB  ip=104.61.130.29   gate=0.0   clr=None   pass=None   doc=307,429,429,429  Just a moment... body { margin: 0; font-fam
+ev1   L7G66S6LR5DZ  ip=73.152.16.86    gate=0.0   clr=None   pass=None   doc=307,429,429  Just a moment... body { margin: 0; font-fam
+ev5   LF4AL9DP8XVT  ip=204.228.153.224 gate=0.0   clr=146.8  pass=151.9  doc=307,403,200 Search People FREE with the Name Peodra Nava
+ev4   LZ5E2LR91JOX  ip=73.251.214.211  gate=0.0   clr=None   pass=None   doc=307,429,429,429,429  Just a moment... body { margin: 0; font-fam
+ev6   L6ENL87DAC76  ip=104.34.78.245   gate=0.0   clr=None   pass=None   doc=307,429,429  Just a moment... body { margin: 0; font-fam
+ev7   LFWMPL7AUR16  ip=184.164.117.100 gate=0.0   clr=None   pass=None   doc=307,403,429  Just a moment... body { margin: 0; font-fam
+ev9   LSO7DN3FYKYH  ip=148.74.23.206   gate=0.0   clr=None   pass=None   doc=307,429,429,429,429,429  Just a moment... body { margin: 0; font-fam
+ev8   L97LYD30EURX  ip=99.155.93.252   gate=0.0   clr=None   pass=None   doc=307,429,429  Just a moment... body { margin: 0; font-fam

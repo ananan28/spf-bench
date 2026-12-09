@@ -1,0 +1,3 @@
+臂=clear 车道=2 事件=8 上限=120s
+  [clear] kiomi-villar           ?Error                                         turnstile 首CHAL@14s 未进 票- 挂121s 人链0
+  [clear] quawanna-ceballos      ?Error                                         turnstile 首CHAL@22s 未进 票116s 挂128s 人链0

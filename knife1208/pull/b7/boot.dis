@@ -1,0 +1,788 @@
+  0           RESUME                   0
+
+  2           LOAD_CONST               0 ('1207 入口：只往 1204 上加一把磁盘刀，内存那一刀和 214 的七个模块一个字节都没动。\n\n  · tps214_mem1204 = 1204.exe 里那个入口壳的字节码原样搬过来（只换了模块名，内容没换）。\n    install/_sweep/detach_dead/_wrap_close/_watch/run 九个函数，出货前逐条与 1204 对平。\n  · disk1207       = 这次唯一新增的东西：收 %TEMP% 里 nodriver 建的 uc_/extension_ 滞留档案。\n    独立线程、只用标准库，不 import 214 任何模块，也不碰内存刀那九个函数。\n  · app_tps / engine_fps / engine_spf / engine_tps182 / engine_core / egress_ip / mem_audit\n    吃的是从 E:/214/TPS抓取器.exe 里抽出来的原样 .pyc。\n\n磁盘刀先通电：它不依赖 214 的任何东西，214 的界面还在起的时候积压就已经在收了。\n\n两个不带界面的口子（都不开浏览器、不走一条外网流量、不花代理钱）：\n    TPS抓取器1207.exe --sweep-disk   只清积压的临时档案，清完就退，过程写进 磁盘钩子.txt\n    TPS抓取器1207.exe --selftest     只验两把刀都接上了没，结果写进 自检_1207.txt\n')
+              STORE_NAME               0 (__doc__)
+
+ 17           LOAD_CONST               1 (0)
+              LOAD_CONST               2 (None)
+              IMPORT_NAME              1 (io)
+              STORE_NAME               1 (io)
+
+ 18           LOAD_CONST               1 (0)
+              LOAD_CONST               2 (None)
+              IMPORT_NAME              2 (os)
+              STORE_NAME               2 (os)
+
+ 19           LOAD_CONST               1 (0)
+              LOAD_CONST               2 (None)
+              IMPORT_NAME              3 (sys)
+              STORE_NAME               3 (sys)
+
+ 20           LOAD_CONST               1 (0)
+              LOAD_CONST               2 (None)
+              IMPORT_NAME              4 (threading)
+              STORE_NAME               4 (threading)
+
+ 22           LOAD_CONST               3 ('1207')
+              STORE_NAME               5 (VERSION)
+
+ 25           LOAD_CONST               4 (<code object _has at 0x0000025044CF8B70, file "tps214_boot.py", line 25>)
+              MAKE_FUNCTION
+              STORE_NAME               6 (_has)
+
+ 32           LOAD_CONST               5 (<code object _here at 0x0000025044C29A70, file "tps214_boot.py", line 32>)
+              MAKE_FUNCTION
+              STORE_NAME               7 (_here)
+
+ 41           LOAD_CONST               6 (<code object _selftest at 0x00000250444606C0, file "tps214_boot.py", line 41>)
+              MAKE_FUNCTION
+              STORE_NAME               8 (_selftest)
+
+ 95           LOAD_CONST               7 (<code object run at 0x0000025044C72430, file "tps214_boot.py", line 95>)
+              MAKE_FUNCTION
+              STORE_NAME               9 (run)
+
+111           LOAD_NAME               10 (__name__)
+              LOAD_CONST               8 ('__main__')
+              COMPARE_OP              88 (bool(==))
+              POP_JUMP_IF_FALSE        8 (to L1)
+
+112           LOAD_NAME                9 (run)
+              PUSH_NULL
+              CALL                     0
+              POP_TOP
+              RETURN_CONST             2 (None)
+
+111   L1:     RETURN_CONST             2 (None)
+
+Disassembly of <code object _has at 0x0000025044CF8B70, file "tps214_boot.py", line 25>:
+ 25           RESUME                   0
+
+ 26           LOAD_GLOBAL              0 (sys)
+              LOAD_ATTR                2 (argv)
+              LOAD_CONST               1 (1)
+              LOAD_CONST               0 (None)
+              BINARY_SLICE
+              GET_ITER
+      L1:     FOR_ITER                34 (to L3)
+              STORE_FAST               1 (a)
+
+ 27           LOAD_GLOBAL              5 (str + NULL)
+              LOAD_FAST                1 (a)
+              CALL                     1
+              LOAD_ATTR                7 (lower + NULL|self)
+              CALL                     0
+              LOAD_FAST                0 (flags)
+              CONTAINS_OP              0
+              POP_JUMP_IF_TRUE         2 (to L2)
+              JUMP_BACKWARD           34 (to L1)
+
+ 28   L2:     POP_TOP
+              RETURN_CONST             2 (True)
+
+ 26   L3:     END_FOR
+              POP_TOP
+
+ 29           RETURN_CONST             3 (False)
+
+Disassembly of <code object _here at 0x0000025044C29A70, file "tps214_boot.py", line 32>:
+  32           RESUME                   0
+
+  33           NOP
+
+  34   L1:     LOAD_GLOBAL              1 (getattr + NULL)
+               LOAD_GLOBAL              2 (sys)
+               LOAD_CONST               1 ('frozen')
+               LOAD_CONST               2 (False)
+               CALL                     3
+               TO_BOOL
+               POP_JUMP_IF_FALSE       74 (to L3)
+
+  35           LOAD_GLOBAL              4 (os)
+               LOAD_ATTR                6 (path)
+               LOAD_ATTR                9 (dirname + NULL|self)
+               LOAD_GLOBAL              4 (os)
+               LOAD_ATTR                6 (path)
+               LOAD_ATTR               11 (abspath + NULL|self)
+               LOAD_GLOBAL              2 (sys)
+               LOAD_ATTR               12 (executable)
+               CALL                     1
+               CALL                     1
+       L2:     RETURN_VALUE
+
+  34   L3:     NOP
+
+  38   L4:     LOAD_GLOBAL              4 (os)
+               LOAD_ATTR               16 (getcwd)
+               PUSH_NULL
+               CALL                     0
+               RETURN_VALUE
+
+  --   L5:     PUSH_EXC_INFO
+
+  36           LOAD_GLOBAL             14 (BaseException)
+               CHECK_EXC_MATCH
+               POP_JUMP_IF_FALSE        3 (to L7)
+               POP_TOP
+
+  37   L6:     POP_EXCEPT
+               JUMP_BACKWARD_NO_INTERRUPT 33 (to L4)
+
+  36   L7:     RERAISE                  0
+
+  --   L8:     COPY                     3
+               POP_EXCEPT
+               RERAISE                  1
+ExceptionTable:
+  L1 to L2 -> L5 [0]
+  L5 to L6 -> L8 [1] lasti
+  L7 to L8 -> L8 [1] lasti
+
+Disassembly of <code object _selftest at 0x00000250444606C0, file "tps214_boot.py", line 41>:
+  41            RESUME                   0
+
+  43            LOAD_CONST               1 (0)
+                LOAD_CONST               2 (None)
+                IMPORT_NAME              0 (disk1207)
+                STORE_FAST               0 (dk)
+
+  44            LOAD_CONST               1 (0)
+                LOAD_CONST               2 (None)
+                IMPORT_NAME              1 (tps214_mem1204)
+                STORE_FAST               1 (mem)
+                LOAD_CONST               3 ('【')
+
+  45            LOAD_GLOBAL              4 (VERSION)
+                CONVERT_VALUE            1 (str)
+                FORMAT_SIMPLE
+                LOAD_CONST               4 (' 自检】跑的是：')
+                LOAD_GLOBAL              6 (os)
+                LOAD_ATTR                8 (path)
+                LOAD_ATTR               11 (abspath + NULL|self)
+
+  46            LOAD_GLOBAL             13 (getattr + NULL)
+                LOAD_GLOBAL             14 (sys)
+                LOAD_CONST               5 ('frozen')
+                LOAD_CONST               6 (False)
+                CALL                     3
+                TO_BOOL
+                POP_JUMP_IF_FALSE       16 (to L1)
+                LOAD_GLOBAL             14 (sys)
+                LOAD_ATTR               16 (executable)
+                JUMP_FORWARD             5 (to L2)
+        L1:     LOAD_GLOBAL             18 (__file__)
+
+  45    L2:     CALL                     1
+                CONVERT_VALUE            1 (str)
+                FORMAT_SIMPLE
+                BUILD_STRING             4
+                BUILD_LIST               1
+                STORE_FAST               2 (out)
+
+  47            LOAD_FAST                2 (out)
+                LOAD_ATTR               21 (append + NULL|self)
+                LOAD_CONST               7 ('磁盘刀 disk1207：%d 个函数｜参数：每 %.0f 秒一轮、年龄闸 %.0f 秒、一轮最多 %.0f 秒、%d 副并行')
+
+  48            LOAD_GLOBAL             23 (len + NULL)
+                LOAD_GLOBAL             25 (vars + NULL)
+                LOAD_FAST                0 (dk)
+                CALL                     1
+                LOAD_ATTR               27 (items + NULL|self)
+                CALL                     0
+                GET_ITER
+                LOAD_FAST_AND_CLEAR      3 (k)
+                LOAD_FAST_AND_CLEAR      4 (v)
+                SWAP                     3
+        L3:     BUILD_LIST               0
+                SWAP                     2
+                GET_ITER
+        L4:     FOR_ITER                54 (to L9)
+                UNPACK_SEQUENCE          2
+                STORE_FAST_STORE_FAST   52 (k, v)
+                LOAD_GLOBAL             29 (callable + NULL)
+                LOAD_FAST                4 (v)
+                CALL                     1
+                TO_BOOL
+        L5:     POP_JUMP_IF_TRUE         2 (to L6)
+                JUMP_BACKWARD           23 (to L4)
+        L6:     LOAD_GLOBAL             13 (getattr + NULL)
+                LOAD_FAST                4 (v)
+                LOAD_CONST               8 ('__module__')
+                LOAD_CONST               9 ('')
+                CALL                     3
+                LOAD_FAST                0 (dk)
+                LOAD_ATTR               30 (__name__)
+                COMPARE_OP              88 (bool(==))
+        L7:     POP_JUMP_IF_TRUE         2 (to L8)
+                JUMP_BACKWARD           52 (to L4)
+        L8:     LOAD_FAST                3 (k)
+                LIST_APPEND              2
+                JUMP_BACKWARD           56 (to L4)
+        L9:     END_FOR
+                POP_TOP
+       L10:     SWAP                     3
+                STORE_FAST               4 (v)
+                STORE_FAST               3 (k)
+                CALL                     1
+
+  49            LOAD_FAST                0 (dk)
+                LOAD_ATTR               32 (SWEEP_EVERY_S)
+                LOAD_FAST                0 (dk)
+                LOAD_ATTR               34 (MIN_AGE_S)
+                LOAD_FAST                0 (dk)
+                LOAD_ATTR               36 (BUDGET_S)
+                LOAD_FAST                0 (dk)
+                LOAD_ATTR               38 (WORKERS)
+
+  48            BUILD_TUPLE              5
+
+  47            BINARY_OP                6 (%)
+                CALL                     1
+                POP_TOP
+
+  50            LOAD_FAST                0 (dk)
+                LOAD_ATTR               41 (_roots + NULL|self)
+                CALL                     0
+                STORE_FAST               5 (roots)
+
+  51            LOAD_FAST                2 (out)
+                LOAD_ATTR               21 (append + NULL|self)
+                LOAD_CONST              10 ('要扫的根目录：%s')
+
+  52            LOAD_CONST              11 ('、')
+                LOAD_ATTR               43 (join + NULL|self)
+                LOAD_CONST              12 (<code object <genexpr> at 0x0000025044CC2F70, file "tps214_boot.py", line 52>)
+                MAKE_FUNCTION
+                LOAD_FAST                5 (roots)
+                GET_ITER
+                CALL                     0
+                CALL                     1
+                COPY                     1
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L11)
+                POP_TOP
+                LOAD_CONST              13 ('一个都没找到')
+
+  51   L11:     BINARY_OP                6 (%)
+                CALL                     1
+                POP_TOP
+
+  53            LOAD_FAST                2 (out)
+                LOAD_ATTR               21 (append + NULL|self)
+                LOAD_CONST              14 ('现在积压：%d 个临时档案')
+                LOAD_FAST                0 (dk)
+                LOAD_ATTR               45 (census + NULL|self)
+                CALL                     0
+                BINARY_OP                6 (%)
+                CALL                     1
+                POP_TOP
+
+  54            LOAD_CONST              15 (<code object <lambda> at 0x00000250465F0E00, file "tps214_boot.py", line 54>)
+                MAKE_FUNCTION
+                LOAD_FAST                0 (dk)
+                STORE_ATTR              23 (sweep_once)
+
+  55            LOAD_FAST                0 (dk)
+                LOAD_ATTR               49 (start + NULL|self)
+                CALL                     0
+                POP_TOP
+
+  56            LOAD_FAST                0 (dk)
+                LOAD_ATTR               49 (start + NULL|self)
+                CALL                     0
+                POP_TOP
+
+  57            LOAD_FAST                2 (out)
+                LOAD_ATTR               21 (append + NULL|self)
+                LOAD_CONST              16 ('磁盘刀通电：后台线程 %d 根（调了两次 start，应当只有 1 根）｜自检模式已把回收动作空转，一个文件都没删')
+
+  59            LOAD_GLOBAL             51 (sum + NULL)
+                LOAD_CONST              17 (<code object <genexpr> at 0x0000025044C47550, file "tps214_boot.py", line 59>)
+                MAKE_FUNCTION
+                LOAD_GLOBAL             52 (threading)
+                LOAD_ATTR               54 (enumerate)
+                PUSH_NULL
+                CALL                     0
+                GET_ITER
+                CALL                     0
+                CALL                     1
+
+  57            BINARY_OP                6 (%)
+                CALL                     1
+                POP_TOP
+
+  60            NOP
+
+  61   L12:     LOAD_CONST               1 (0)
+                LOAD_CONST               2 (None)
+                IMPORT_NAME             28 (app_tps)
+                STORE_FAST               6 (app_tps)
+
+  62            LOAD_FAST                2 (out)
+                LOAD_ATTR               21 (append + NULL|self)
+                LOAD_CONST              18 ('214 的 app_tps 导入：%s（只导入，没建界面、没开浏览器）')
+                LOAD_GLOBAL             13 (getattr + NULL)
+                LOAD_FAST                6 (app_tps)
+                LOAD_CONST              19 ('__file__')
+                LOAD_CONST              20 ('?')
+                CALL                     3
+                BINARY_OP                6 (%)
+                CALL                     1
+                POP_TOP
+
+  65   L13:     NOP
+
+  66   L14:     LOAD_FAST                1 (mem)
+                LOAD_ATTR               61 (_wrap_close + NULL|self)
+                CALL                     0
+                STORE_FAST               8 (wrapped)
+
+  70   L15:     NOP
+
+  71   L16:     LOAD_CONST               1 (0)
+                LOAD_CONST               2 (None)
+                IMPORT_NAME             31 (engine_fps)
+                STORE_FAST               9 (eng)
+
+  72            LOAD_GLOBAL             65 (bool + NULL)
+                LOAD_GLOBAL             13 (getattr + NULL)
+                LOAD_GLOBAL             13 (getattr + NULL)
+                LOAD_FAST                9 (eng)
+                LOAD_CONST              24 ('_close_browser')
+                LOAD_CONST               2 (None)
+                CALL                     3
+                LOAD_CONST              25 ('_mem214')
+                LOAD_CONST               6 (False)
+                CALL                     3
+                CALL                     1
+                STORE_FAST              10 (hooked)
+
+  75   L17:     LOAD_FAST                2 (out)
+                LOAD_ATTR               21 (append + NULL|self)
+                LOAD_CONST              26 ('内存刀包 214 的关浏览器：_wrap_close() 返回 ')
+
+  76            LOAD_FAST                8 (wrapped)
+                CONVERT_VALUE            1 (str)
+                FORMAT_SIMPLE
+                LOAD_CONST              27 ('｜engine_fps._close_browser 上带钩子标记 = ')
+                LOAD_FAST               10 (hooked)
+                CONVERT_VALUE            1 (str)
+                FORMAT_SIMPLE
+
+  75            BUILD_STRING             4
+                CALL                     1
+                POP_TOP
+
+  77            LOAD_FAST                2 (out)
+                LOAD_ATTR               21 (append + NULL|self)
+                LOAD_CONST              28 ('结论：%s')
+
+  78            LOAD_FAST                8 (wrapped)
+                TO_BOOL
+                POP_JUMP_IF_FALSE        9 (to L18)
+                LOAD_FAST               10 (hooked)
+                TO_BOOL
+                POP_JUMP_IF_FALSE        2 (to L18)
+
+  77            LOAD_CONST              29 ('两把刀都接上了——内存那一刀还是 1204 那一刀，磁盘这一刀是新加的。')
+                JUMP_FORWARD             1 (to L19)
+
+  79   L18:     LOAD_CONST              30 ('注意：内存刀没能包上 214 的关浏览器（看上面那行），磁盘刀不受影响。')
+
+  77   L19:     BINARY_OP                6 (%)
+                CALL                     1
+                POP_TOP
+
+  80            LOAD_CONST              31 ('\n')
+                LOAD_ATTR               43 (join + NULL|self)
+                LOAD_FAST                2 (out)
+                CALL                     1
+                LOAD_CONST              31 ('\n')
+                BINARY_OP                0 (+)
+                STORE_FAST              11 (txt)
+
+  81            LOAD_GLOBAL              6 (os)
+                LOAD_ATTR                8 (path)
+                LOAD_ATTR               43 (join + NULL|self)
+                LOAD_GLOBAL             67 (_here + NULL)
+                CALL                     0
+                LOAD_CONST              32 ('自检_%s.txt')
+                LOAD_GLOBAL              4 (VERSION)
+                BINARY_OP                6 (%)
+                CALL                     2
+                STORE_FAST              12 (p)
+
+  82            NOP
+
+  83   L20:     LOAD_GLOBAL             68 (io)
+                LOAD_ATTR               70 (open)
+                PUSH_NULL
+                LOAD_FAST               12 (p)
+                LOAD_CONST              33 ('w')
+                LOAD_CONST              34 ('utf-8')
+                LOAD_CONST              35 (('encoding',))
+                CALL_KW                  3
+                LOAD_ATTR               73 (write + NULL|self)
+                LOAD_FAST               11 (txt)
+                CALL                     1
+                POP_TOP
+
+  87   L21:     NOP
+
+  88   L22:     LOAD_GLOBAL             14 (sys)
+                LOAD_ATTR               78 (stdout)
+                LOAD_ATTR               73 (write + NULL|self)
+                LOAD_FAST               11 (txt)
+                CALL                     1
+                POP_TOP
+
+  89            LOAD_GLOBAL             14 (sys)
+                LOAD_ATTR               78 (stdout)
+                LOAD_ATTR               81 (flush + NULL|self)
+                CALL                     0
+                POP_TOP
+
+  92   L23:     LOAD_FAST_LOAD_FAST    203 (p, txt)
+                BUILD_TUPLE              2
+                RETURN_VALUE
+
+  --   L24:     SWAP                     2
+                POP_TOP
+
+  48            SWAP                     3
+                STORE_FAST               4 (v)
+                STORE_FAST               3 (k)
+                RERAISE                  0
+
+  --   L25:     PUSH_EXC_INFO
+
+  63            LOAD_GLOBAL             58 (BaseException)
+                CHECK_EXC_MATCH
+                POP_JUMP_IF_FALSE       33 (to L29)
+                STORE_FAST               7 (e)
+
+  64   L26:     LOAD_FAST                2 (out)
+                LOAD_ATTR               21 (append + NULL|self)
+                LOAD_CONST              21 ('214 的 app_tps 导入失败：')
+                LOAD_FAST                7 (e)
+                CONVERT_VALUE            2 (repr)
+                FORMAT_SIMPLE
+                LOAD_CONST              22 (' —— 这条要紧，说明底版没带对')
+                BUILD_STRING             3
+                CALL                     1
+                POP_TOP
+       L27:     POP_EXCEPT
+                LOAD_CONST               2 (None)
+                STORE_FAST               7 (e)
+                DELETE_FAST              7 (e)
+                EXTENDED_ARG             1
+                JUMP_BACKWARD_NO_INTERRUPT 330 (to L13)
+
+  --   L28:     LOAD_CONST               2 (None)
+                STORE_FAST               7 (e)
+                DELETE_FAST              7 (e)
+                RERAISE                  1
+
+  63   L29:     RERAISE                  0
+
+  --   L30:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+       L31:     PUSH_EXC_INFO
+
+  67            LOAD_GLOBAL             58 (BaseException)
+                CHECK_EXC_MATCH
+                POP_JUMP_IF_FALSE       34 (to L35)
+                STORE_FAST               7 (e)
+
+  68   L32:     LOAD_CONST               6 (False)
+                STORE_FAST               8 (wrapped)
+
+  69            LOAD_FAST                2 (out)
+                LOAD_ATTR               21 (append + NULL|self)
+                LOAD_CONST              23 ('内存刀 _wrap_close() 抛了：')
+                LOAD_FAST                7 (e)
+                CONVERT_VALUE            2 (repr)
+                FORMAT_SIMPLE
+                BUILD_STRING             2
+                CALL                     1
+                POP_TOP
+       L33:     POP_EXCEPT
+                LOAD_CONST               2 (None)
+                STORE_FAST               7 (e)
+                DELETE_FAST              7 (e)
+                EXTENDED_ARG             1
+                JUMP_BACKWARD_NO_INTERRUPT 360 (to L15)
+
+  --   L34:     LOAD_CONST               2 (None)
+                STORE_FAST               7 (e)
+                DELETE_FAST              7 (e)
+                RERAISE                  1
+
+  67   L35:     RERAISE                  0
+
+  --   L36:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+       L37:     PUSH_EXC_INFO
+
+  73            LOAD_GLOBAL             58 (BaseException)
+                CHECK_EXC_MATCH
+                POP_JUMP_IF_FALSE        6 (to L39)
+                POP_TOP
+
+  74            LOAD_CONST               6 (False)
+                STORE_FAST              10 (hooked)
+       L38:     POP_EXCEPT
+                EXTENDED_ARG             1
+                JUMP_BACKWARD_NO_INTERRUPT 345 (to L17)
+
+  73   L39:     RERAISE                  0
+
+  --   L40:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+       L41:     PUSH_EXC_INFO
+
+  84            LOAD_GLOBAL             58 (BaseException)
+                CHECK_EXC_MATCH
+                POP_JUMP_IF_FALSE      118 (to L44)
+                POP_TOP
+
+  85            LOAD_GLOBAL              6 (os)
+                LOAD_ATTR                8 (path)
+                LOAD_ATTR               43 (join + NULL|self)
+                LOAD_GLOBAL              6 (os)
+                LOAD_ATTR               74 (environ)
+                LOAD_ATTR               77 (get + NULL|self)
+                LOAD_CONST              36 ('TEMP')
+                CALL                     1
+                COPY                     1
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L42)
+                POP_TOP
+                LOAD_CONST              37 ('.')
+       L42:     LOAD_CONST              32 ('自检_%s.txt')
+                LOAD_GLOBAL              4 (VERSION)
+                BINARY_OP                6 (%)
+                CALL                     2
+                STORE_FAST              12 (p)
+
+  86            LOAD_GLOBAL             68 (io)
+                LOAD_ATTR               70 (open)
+                PUSH_NULL
+                LOAD_FAST               12 (p)
+                LOAD_CONST              33 ('w')
+                LOAD_CONST              34 ('utf-8')
+                LOAD_CONST              35 (('encoding',))
+                CALL_KW                  3
+                LOAD_ATTR               73 (write + NULL|self)
+                LOAD_FAST               11 (txt)
+                CALL                     1
+                POP_TOP
+       L43:     POP_EXCEPT
+                EXTENDED_ARG             1
+                JUMP_BACKWARD_NO_INTERRUPT 310 (to L21)
+
+  84   L44:     RERAISE                  0
+
+  --   L45:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+       L46:     PUSH_EXC_INFO
+
+  90            LOAD_GLOBAL             58 (BaseException)
+                CHECK_EXC_MATCH
+                POP_JUMP_IF_FALSE        5 (to L48)
+                POP_TOP
+
+  91   L47:     POP_EXCEPT
+
+  92            LOAD_FAST_LOAD_FAST    203 (p, txt)
+                BUILD_TUPLE              2
+                RETURN_VALUE
+
+  90   L48:     RERAISE                  0
+
+  --   L49:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+ExceptionTable:
+  L3 to L5 -> L24 [8]
+  L6 to L7 -> L24 [8]
+  L8 to L10 -> L24 [8]
+  L12 to L13 -> L25 [0]
+  L14 to L15 -> L31 [0]
+  L16 to L17 -> L37 [0]
+  L20 to L21 -> L41 [0]
+  L22 to L23 -> L46 [0]
+  L25 to L26 -> L30 [1] lasti
+  L26 to L27 -> L28 [1] lasti
+  L28 to L30 -> L30 [1] lasti
+  L31 to L32 -> L36 [1] lasti
+  L32 to L33 -> L34 [1] lasti
+  L34 to L36 -> L36 [1] lasti
+  L37 to L38 -> L40 [1] lasti
+  L39 to L40 -> L40 [1] lasti
+  L41 to L43 -> L45 [1] lasti
+  L44 to L45 -> L45 [1] lasti
+  L46 to L47 -> L49 [1] lasti
+  L48 to L49 -> L49 [1] lasti
+
+Disassembly of <code object <genexpr> at 0x0000025044CC2F70, file "tps214_boot.py", line 52>:
+  52           RETURN_GENERATOR
+               POP_TOP
+       L1:     RESUME                   0
+               LOAD_FAST                0 (.0)
+               GET_ITER
+       L2:     FOR_ITER                32 (to L3)
+               UNPACK_SEQUENCE          2
+               STORE_FAST_STORE_FAST   18 (r, p)
+               LOAD_FAST                1 (r)
+               CONVERT_VALUE            1 (str)
+               FORMAT_SIMPLE
+               LOAD_CONST               0 ('（管 ')
+               LOAD_CONST               1 ('/')
+               LOAD_ATTR                1 (join + NULL|self)
+               LOAD_FAST                2 (p)
+               CALL                     1
+               CONVERT_VALUE            1 (str)
+               FORMAT_SIMPLE
+               LOAD_CONST               2 (' 打头的）')
+               BUILD_STRING             4
+               YIELD_VALUE              0
+               RESUME                   5
+               POP_TOP
+               JUMP_BACKWARD           34 (to L2)
+       L3:     END_FOR
+               POP_TOP
+               RETURN_CONST             3 (None)
+
+  --   L4:     CALL_INTRINSIC_1         3 (INTRINSIC_STOPITERATION_ERROR)
+               RERAISE                  1
+ExceptionTable:
+  L1 to L4 -> L4 [0] lasti
+
+Disassembly of <code object <lambda> at 0x00000250465F0E00, file "tps214_boot.py", line 54>:
+ 54           RESUME                   0
+              RETURN_CONST             1 ((0, 0, 0, 0))
+
+Disassembly of <code object <genexpr> at 0x0000025044C47550, file "tps214_boot.py", line 59>:
+  59           RETURN_GENERATOR
+               POP_TOP
+       L1:     RESUME                   0
+               LOAD_FAST                0 (.0)
+               GET_ITER
+       L2:     FOR_ITER                24 (to L5)
+               STORE_FAST_LOAD_FAST    17 (t, t)
+               LOAD_ATTR                0 (name)
+               LOAD_CONST               0 ('disk1207')
+               COMPARE_OP              88 (bool(==))
+       L3:     POP_JUMP_IF_TRUE         2 (to L4)
+               JUMP_BACKWARD           20 (to L2)
+       L4:     LOAD_CONST               1 (1)
+               YIELD_VALUE              0
+               RESUME                   5
+               POP_TOP
+               JUMP_BACKWARD           26 (to L2)
+       L5:     END_FOR
+               POP_TOP
+               RETURN_CONST             2 (None)
+
+  --   L6:     CALL_INTRINSIC_1         3 (INTRINSIC_STOPITERATION_ERROR)
+               RERAISE                  1
+ExceptionTable:
+  L1 to L3 -> L6 [0] lasti
+  L4 to L6 -> L6 [0] lasti
+
+Disassembly of <code object run at 0x0000025044C72430, file "tps214_boot.py", line 95>:
+  95            RESUME                   0
+
+  96            LOAD_GLOBAL              1 (_has + NULL)
+                LOAD_CONST               1 ('--selftest')
+                LOAD_CONST               2 ('自检')
+                CALL                     2
+                TO_BOOL
+                POP_JUMP_IF_FALSE       11 (to L1)
+
+  97            LOAD_GLOBAL              3 (_selftest + NULL)
+                CALL                     0
+                POP_TOP
+
+  98            RETURN_CONST             0 (None)
+
+  99    L1:     LOAD_CONST               3 (0)
+                LOAD_CONST               0 (None)
+                IMPORT_NAME              2 (disk1207)
+                STORE_FAST               0 (disk1207)
+
+ 100            LOAD_GLOBAL              1 (_has + NULL)
+                LOAD_CONST               4 ('--sweep-disk')
+                LOAD_CONST               5 ('清磁盘')
+                CALL                     2
+                TO_BOOL
+                POP_JUMP_IF_FALSE       17 (to L2)
+
+ 101            LOAD_FAST                0 (disk1207)
+                LOAD_ATTR                7 (manual + NULL|self)
+                CALL                     0
+                POP_TOP
+
+ 102            RETURN_CONST             0 (None)
+
+ 103    L2:     NOP
+
+ 104    L3:     LOAD_FAST                0 (disk1207)
+                LOAD_ATTR                9 (start + NULL|self)
+                CALL                     0
+                POP_TOP
+
+ 107    L4:     LOAD_CONST               3 (0)
+                LOAD_CONST               0 (None)
+                IMPORT_NAME              7 (tps214_mem1204)
+                STORE_FAST               2 (mem)
+
+ 108            LOAD_FAST                2 (mem)
+                LOAD_ATTR               17 (run + NULL|self)
+                CALL                     0
+                POP_TOP
+                RETURN_CONST             0 (None)
+
+  --    L5:     PUSH_EXC_INFO
+
+ 105            LOAD_GLOBAL             10 (BaseException)
+                CHECK_EXC_MATCH
+                POP_JUMP_IF_FALSE       32 (to L9)
+                STORE_FAST               1 (e)
+
+ 106    L6:     LOAD_FAST                0 (disk1207)
+                LOAD_ATTR               13 (_note + NULL|self)
+                LOAD_CONST               6 ('磁盘刀没通上电：')
+                LOAD_FAST                1 (e)
+                CONVERT_VALUE            2 (repr)
+                FORMAT_SIMPLE
+                LOAD_CONST               7 (' —— 界面照开，但临时档案会继续堆积，这次先记下。')
+                BUILD_STRING             3
+                CALL                     1
+                POP_TOP
+        L7:     POP_EXCEPT
+                LOAD_CONST               0 (None)
+                STORE_FAST               1 (e)
+                DELETE_FAST              1 (e)
+                JUMP_BACKWARD_NO_INTERRUPT 58 (to L4)
+
+  --    L8:     LOAD_CONST               0 (None)
+                STORE_FAST               1 (e)
+                DELETE_FAST              1 (e)
+                RERAISE                  1
+
+ 105    L9:     RERAISE                  0
+
+  --   L10:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+ExceptionTable:
+  L3 to L4 -> L5 [0]
+  L5 to L6 -> L10 [1] lasti
+  L6 to L7 -> L8 [1] lasti
+  L8 to L10 -> L10 [1] lasti

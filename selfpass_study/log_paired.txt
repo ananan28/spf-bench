@@ -1,0 +1,36 @@
+=== 处置 ref
+ev3 TDJ6TSLEMMTT  前CHAL[307, 429] → 后CHAL[429]
+ev4 T5PO8VUJLN04  前CHAL[307, 429] → 后CHAL[429]
+
+[ref] 前测429 4 条，处置后变 DATA/过门 0 条
+  ev1 pre=CHAL post=CHAL
+  ev2 pre=CHAL post=CHAL
+  ev3 pre=CHAL post=CHAL
+  ev4 pre=CHAL post=CHAL
+=== 处置 warm
+ev3 TPS1M5G68KS4  前CHAL[307, 429] → 后CHAL[403]
+ev4 T4D6Y1MBNEZ9  前CHAL[307, 429] → 后CHAL[403]
+
+[warm] 前测429 4 条，处置后变 DATA/过门 0 条
+  ev1 pre=CHAL post=CHAL
+  ev2 pre=CHAL post=CHAL
+  ev3 pre=CHAL post=CHAL
+  ev4 pre=CHAL post=CHAL
+=== 处置 ua
+ev3 TB0CUOOJ9TTB  前CHAL[307, 429] → 后CHAL[429]
+ev4 T712JI0GPDCH  前CHAL[307, 429] → 后CHAL[429]
+
+[ua] 前测429 4 条，处置后变 DATA/过门 0 条
+  ev1 pre=CHAL post=CHAL
+  ev2 pre=CHAL post=CHAL
+  ev3 pre=CHAL post=CHAL
+  ev4 pre=CHAL post=CHAL
+=== 处置 cool
+ev3 T6NNFK8T6S18 前测没拿到 429（DATA [200, 200]）跳过
+ev4 T1O9S0HDRLGV  前CHAL[307, 429] → 后CHAL[429]
+
+[cool] 前测429 3 条，处置后变 DATA/过门 0 条
+  ev1 pre=CHAL post=CHAL
+  ev2 pre=CHAL post=CHAL
+  ev3 pre=DATA post=-
+  ev4 pre=CHAL post=CHAL

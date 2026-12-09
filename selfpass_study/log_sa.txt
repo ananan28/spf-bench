@@ -1,0 +1,16 @@
+ev3   XY342Q1JAFQN first=429  gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时9s
+ev4   XHW3C8JF358C first=429  gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时10s
+ev2   XAOR9HZ80Z4A first=429  gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时13s
+ev6   XJRIICRWWTYA first=429  gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时10s
+ev5   XY0FH73FGJ3N first=429  gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时11s
+ev7   XWZ50I2AFHJC first=429  gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时9s
+ev1   XIE6DO1HRFH6 first=429  gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时26s
+ev8   X8RY0HGFQKB8 first=429  gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时12s
+ev10  XKX179OQGUIX first=429  gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时10s
+ev9   XFE48K6E469W first=429  gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时12s
+ev11  XDP1YKZESM0F first=429  gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时9s
+ev12  X6OSRXB1SV58 first=429  gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时9s
+
+[address] N=12 并发4 墙钟41s 自过0 (0%) 拦门0 门开0 挂件出现过0
+  首响429   n=12  自过=0   (0%) 过人秒=-
+  出货：人链0 手机0  副数(事件)=12  秒/副=13.8

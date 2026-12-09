@@ -1,0 +1,89 @@
+  Lane.__init__(self, idx, worker_id, opt) flags=3 L545..552 n=8
+  Lane.open(self) flags=131 L566..567 n=2
+  Lane.close(self) flags=131 L647..671 n=25
+  Lane._open_once(self, force) flags=131 L580..645 n=61
+  Lane.fetch(self, url, kind) flags=131 L743..772 n=29
+  Lane.read(self, url, kind) flags=131 L695..741 n=41
+
+  LocalProxy.set_session(self, session) flags=3 L294..296 n=2
+  LocalProxy._set_auth(self, username) flags=3 L289..292 n=4
+  LocalProxy._force_close(sock) flags=3 L325..334 n=9
+  LocalProxy.__init__(self, upstream_host, upstream_port, username, password, username_template) flags=3 L261..287 n=22
+
+  _clear_cookies(tab) flags=131 L362..368 n=6
+  _open_relay(proxy_template, proxy_pass, session) flags=3 L526..539 n=8
+
+============================================================ 
+Lane.close
+  --- dis Lane.close ---
+  L1     RETURN_GENERATOR       
+  L1     LOAD_FAST              self
+  L1     LOAD_CONST             None
+  L1     LOAD_CONST             None
+  L1     LOAD_FAST              relay
+  L1     NOP                    
+  L1     LOAD_FAST              self
+  L1     NOP                    
+  L1     LOAD_FAST              relay
+  L1     LOAD_FAST              browser
+  L1     NOP                    
+  L1     LOAD_GLOBAL            fps
+  L1     LOAD_CONST             ''
+  L1     PUSH_EXC_INFO          
+  L1     LOAD_GLOBAL            Exception
+  L1     POP_EXCEPT             
+  L1     RERAISE                
+  L1     COPY                   
+  L1     LOAD_GLOBAL            Exception
+  L1     POP_EXCEPT             
+  L1     RERAISE                
+  L1     COPY                   
+  L1     CLEANUP_THROW          
+  L1     PUSH_EXC_INFO          
+  L1     LOAD_GLOBAL            Exception
+  L1     LOAD_GLOBAL            getattr + NULL
+  L1     LOAD_FAST              pid
+  L1     NOP                    
+  L1     LOAD_GLOBAL            fps
+  L1     PUSH_EXC_INFO          
+  L1     LOAD_GLOBAL            Exception
+  L1     POP_EXCEPT             
+  L1     RERAISE                
+  L1     COPY                   
+  L1     LOAD_FAST              self
+  L1     LOAD_CONST             None
+  L1     RERAISE                
+  L1     COPY                   
+============================================================ 
+Lane.open
+  --- dis Lane.open ---
+  L1     RETURN_GENERATOR       
+  L1     LOAD_FAST              self
+  L1     CALL_INTRINSIC_1       INTRINSIC_STOPITERATION_ERROR
+============================================================ 
+set_session / _force_close / _set_auth
+  --- dis LocalProxy.set_session ---
+  L1     RESUME                 
+  L1     LOAD_FAST              self
+  --- dis LocalProxy._force_close ---
+  L1     RESUME                 
+  L1     NOP                    
+  L1     LOAD_FAST              sock
+  L1     NOP                    
+  L1     LOAD_FAST              sock
+  L1     PUSH_EXC_INFO          
+  L1     LOAD_GLOBAL            Exception
+  L1     POP_EXCEPT             
+  L1     RERAISE                
+  L1     COPY                   
+  L1     LOAD_GLOBAL            Exception
+  L1     POP_EXCEPT             
+  L1     RERAISE                
+  L1     COPY                   
+  --- dis LocalProxy._set_auth ---
+  L1     RESUME                 
+  L1     LOAD_GLOBAL            base64
+  L1     LOAD_FAST              self
+  L1     LOAD_CONST             'Basic '
+  L1     LOAD_CONST             None
+  L1     COPY                   

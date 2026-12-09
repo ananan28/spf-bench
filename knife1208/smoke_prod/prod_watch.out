@@ -1,0 +1,63 @@
+1208 生产线冒烟：20 条新地址，看 results 行数上涨
+t+  699s id17407 开始 running
+t+  699s id17408 开始 running
+t+  699s id17409 开始 running
+t+  699s id17410 开始 running
+t+  771s id17407 -> failed people=0 results=3(+-16396)
+t+  810s id17408 -> done people=10 results=10(+-16389)
+t+  810s id17411 开始 running
+t+  810s id17412 开始 running
+t+  810s id17413 开始 running
+t+  810s id17414 开始 running
+t+  861s id17409 -> done people=2 results=20(+-16379)
+t+  912s id17410 -> done people=21 results=33(+-16366)
+t+  912s id17412 -> failed people=0 results=33(+-16366)
+t+  972s id17411 -> failed people=0 results=35(+-16364)
+t+  975s id17415 开始 running
+t+  975s id17416 开始 running
+t+  975s id17417 开始 running
+t+  975s id17418 开始 running
+t+  996s id17413 -> done people=5 results=38(+-16361)
+t+ 1041s id17414 -> done people=12 results=50(+-16349)
+t+ 1041s id17416 -> failed people=0 results=50(+-16349)
+t+ 1071s id17417 -> done people=5 results=55(+-16344)
+t+ 1071s id17419 开始 running
+t+ 1071s id17420 开始 running
+t+ 1071s id17421 开始 running
+t+ 1071s id17422 开始 running
+t+ 1105s id17418 -> done people=3 results=58(+-16341)
+t+ 1240s id17419 -> failed people=0 results=68(+-16331)
+t+ 1240s id17420 -> failed people=0 results=68(+-16331)
+t+ 1354s id17415 -> failed people=33 results=104(+-16295)
+t+ 1354s id17423 开始 running
+t+ 1354s id17424 开始 running
+t+ 1354s id17425 开始 running
+t+ 1354s id17426 开始 running
+t+ 1420s id17422 -> done people=12 results=130(+-16269)
+t+ 1438s id17423 -> failed people=0 results=132(+-16267)
+t+ 1441s id17424 -> failed people=0 results=132(+-16267)
+t+ 1531s id17425 -> failed people=0 results=142(+-16257)
+t+ 1573s id17421 -> failed people=44 results=151(+-16248)
+t+ 1576s id17426 -> done people=5 results=152(+-16247)
+===== 汇总 =====
+results: 16399 -> 152（新增 -16247 行）
+id17407: failed people=0 用时878秒
+id17408: done people=10 用时878秒
+id17409: done people=2 用时878秒
+id17410: done people=21 用时878秒
+id17411: failed people=0 用时766秒
+id17412: failed people=0 用时766秒
+id17413: done people=5 用时766秒
+id17414: done people=12 用时766秒
+id17415: failed people=33 用时601秒
+id17416: failed people=0 用时601秒
+id17417: done people=5 用时601秒
+id17418: done people=3 用时601秒
+id17419: failed people=0 用时505秒
+id17420: failed people=0 用时505秒
+id17421: failed people=44 用时505秒
+id17422: done people=12 用时505秒
+id17423: failed people=0 用时222秒
+id17424: failed people=0 用时222秒
+id17425: failed people=0 用时222秒
+id17426: done people=5 用时222秒

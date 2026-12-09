@@ -1,0 +1,119 @@
+t+ 15.2s addr17407 running（开始）results=0
+t+ 15.2s addr17408 running（开始）results=0
+t+ 15.2s addr17409 running（开始）results=0
+t+ 15.2s addr17410 running（开始）results=0
+t+ 15.2s addr17411 running（开始）results=0
+t+ 15.2s addr17412 failed（开始）results=0
+t+ 15.2s addr17413 running（开始）results=0
+t+ 15.2s addr17414 running（开始）results=0
+t+ 15.2s addr17415 running（开始）results=0
+t+ 15.2s addr17416 failed（开始）results=0
+t+ 15.2s addr17417 running（开始）results=0
+t+ 15.2s addr17418 running（开始）results=0
+t+ 15.2s addr17419 running（开始）results=0
+t+ 15.2s addr17420 failed（开始）results=0
+t+ 15.2s addr17421 running（开始）results=0
+t+ 15.2s addr17422 running（开始）results=0
+t+ 15.2s addr17423 running（开始）results=0
+t+ 15.2s addr17424 failed（开始）results=0
+t+ 15.2s addr17425 running（开始）results=0
+t+ 15.2s addr17426 running（开始）results=0
+t+ 15.2s addr17427 running（开始）results=0
+t+ 15.2s addr17428 running（开始）results=0
+t+ 15.2s addr17429 running（开始）results=0
+t+ 15.2s addr17430 running（开始）results=0
+t+ 15.2s addr17431 running（开始）results=0
+t+ 15.2s addr17432 running（开始）results=0
+t+ 15.2s addr17433 running（开始）results=0
+t+ 15.2s addr17434 running（开始）results=0
+t+ 15.2s addr17435 running（开始）results=0
+t+ 15.2s addr17436 running（开始）results=0
+t+ 15.2s addr17437 running（开始）results=0
+t+ 15.2s addr17438 running（开始）results=0
+t+ 52.8s addr17423 failed people=0 results=0
+t+ 98.9s addr17413 done people=5 results=17
+t+108.1s addr17426 done people=5 results=23
+t+114.1s addr17409 done people=2 results=25
+t+132.6s addr17408 failed people=0 results=36
+t+135.6s addr17418 done people=3 results=37
+t+144.9s addr17407 failed people=0 results=37
+t+151.7s addr17421 failed people=0 results=41
+t+161.8s addr17411 done people=13 results=49
+t+161.8s addr17414 failed people=0 results=49
+t+174.1s addr17415 failed people=0 results=52
+t+177.2s addr17425 done people=6 results=54
+t+180.2s addr17417 failed people=0 results=55
+t+180.2s addr17439 running（开始）results=55
+t+180.2s addr17440 running（开始）results=55
+t+180.2s addr17441 running（开始）results=55
+t+180.2s addr17442 running（开始）results=55
+t+180.2s addr17443 running（开始）results=55
+t+180.2s addr17444 running（开始）results=55
+t+180.2s addr17445 running（开始）results=55
+t+180.2s addr17446 running（开始）results=55
+t+214.2s addr17427 failed people=0 results=62
+t+220.8s addr17419 done people=20 results=62
+t+244.2s addr17410 failed people=0 results=69
+t+247.2s addr17428 failed people=0 results=69
+t+259.8s addr17429 done people=4 results=73
+t+266.0s addr17431 failed people=0 results=73
+t+293.5s addr17434 failed people=0 results=73
+t+293.5s addr17435 failed people=0 results=73
+t+302.9s addr17436 failed people=0 results=73
+t+309.3s addr17437 failed people=0 results=73
+t+312.3s addr17432 failed people=0 results=73
+t+312.3s addr17438 failed people=0 results=73
+t+339.5s addr17439 failed people=0 results=73
+t+345.5s addr17430 failed people=0 results=73
+t+345.5s addr17441 failed people=0 results=73
+t+373.1s addr17440 done people=5 results=78
+t+376.2s addr17445 failed people=0 results=79
+t+379.2s addr17443 done people=2 results=80
+t+385.2s addr17442 failed people=0 results=80
+t+385.2s addr17446 failed people=0 results=80
+t+394.2s addr17444 failed people=0 results=83
+t+412.2s addr17433 failed people=13 results=86
+t+424.2s addr17422 failed people=10 results=88
+===== 汇总 =====
+results: 0 -> 88（新增 88）
+每条用时（开始->终态，秒）/人数:
+  addr17407: 130 秒 people=0
+  addr17408: 117 秒 people=0
+  addr17409: 99 秒 people=2
+  addr17410: 229 秒 people=0
+  addr17411: 147 秒 people=13
+  addr17412: 未终态
+  addr17413: 未终态
+  addr17414: 147 秒 people=0
+  addr17415: 159 秒 people=0
+  addr17416: 未终态
+  addr17417: 165 秒 people=0
+  addr17418: 120 秒 people=3
+  addr17419: 206 秒 people=20
+  addr17420: 未终态
+  addr17421: 137 秒 people=0
+  addr17422: 409 秒 people=10
+  addr17423: 未终态
+  addr17424: 未终态
+  addr17425: 162 秒 people=6
+  addr17426: 93 秒 people=5
+  addr17427: 199 秒 people=0
+  addr17428: 232 秒 people=0
+  addr17429: 245 秒 people=4
+  addr17430: 330 秒 people=0
+  addr17431: 251 秒 people=0
+  addr17432: 297 秒 people=0
+  addr17433: 397 秒 people=13
+  addr17434: 278 秒 people=0
+  addr17435: 278 秒 people=0
+  addr17436: 288 秒 people=0
+  addr17437: 294 秒 people=0
+  addr17438: 297 秒 people=0
+  addr17439: 159 秒 people=0
+  addr17440: 193 秒 people=5
+  addr17441: 165 秒 people=0
+  addr17442: 205 秒 people=0
+  addr17443: 199 秒 people=2
+  addr17444: 214 秒 people=0
+  addr17445: 196 秒 people=0
+  addr17446: 205 秒 people=0

@@ -1,0 +1,21 @@
+ev4   XH4436WS4S24 first=429  gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时9s
+ev1   X9UZ5OLR2ZJG first=429  gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时14s
+ev2   XL4DJZMU5NNO first=429  gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时15s
+ev3   XYTGEL9VLNB4 first=429  gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时16s
+ev6   XR4LMNYZHF3C first=429  gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时10s
+ev7   XDRHS024U1T4 first=429  gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时9s
+ev5   XRJ2UBRKRMXJ first=0    gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时23s
+ev10  XXSDY44KKPMR first=429  gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时9s
+ev9   XUFV1N6Z16GQ first=429  gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时10s
+ev8   XJT7DU2SFDM2 first=0    gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时23s
+ev11  XIY8PCY747CZ first=429  gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时10s
+ev12  XS61AGTCTH6S first=429  gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时10s
+ev13  XKX9J0ID55FJ first=429  gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时11s
+ev15  XWZQ28GJ6CL4 first=429  gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时9s
+ev16  XVKOBLESI30Y first=429  gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时15s
+ev14  XAGS28D7JQTO first=429  gated=0 clr=0 PASS=0 t=None   ifr=0 plink=- 用时20s
+
+[find] N=16 并发4 墙钟59s 自过0 (0%) 拦门0 门开0 挂件出现过0
+  首响429   n=14  自过=0   (0%) 过人秒=-
+  其他      n=2   自过=0   (0%) 过人秒=-
+  出货：人链0 手机0  副数(事件)=16  秒/副=14.7

@@ -1,0 +1,122 @@
+t+ 12.0s addr17407 running（开始）results=0
+t+ 12.0s addr17408 running（开始）results=0
+t+ 12.0s addr17409 running（开始）results=0
+t+ 12.0s addr17410 running（开始）results=0
+t+ 12.0s addr17411 running（开始）results=0
+t+ 12.0s addr17412 failed（开始）results=0
+t+ 12.0s addr17413 running（开始）results=0
+t+ 12.0s addr17414 running（开始）results=0
+t+ 12.0s addr17415 running（开始）results=0
+t+ 12.0s addr17416 running（开始）results=0
+t+ 12.0s addr17417 running（开始）results=0
+t+ 12.0s addr17418 running（开始）results=0
+t+ 12.0s addr17419 running（开始）results=0
+t+ 12.0s addr17420 running（开始）results=0
+t+ 12.0s addr17421 running（开始）results=0
+t+ 12.0s addr17422 running（开始）results=0
+t+ 39.2s addr17407 done people=1 results=1
+t+ 39.2s addr17416 failed people=0 results=1
+t+ 70.3s addr17417 done people=5 results=22
+t+ 76.4s addr17408 done people=10 results=29
+t+ 94.5s addr17409 failed people=0 results=44
+t+ 94.5s addr17418 done people=3 results=44
+t+ 94.5s addr17420 failed people=0 results=44
+t+ 97.5s addr17423 running（开始）results=45
+t+ 97.5s addr17424 running（开始）results=45
+t+ 97.5s addr17425 running（开始）results=45
+t+ 97.5s addr17426 running（开始）results=45
+t+ 97.5s addr17427 running（开始）results=45
+t+ 97.5s addr17428 running（开始）results=45
+t+ 97.5s addr17429 running（开始）results=45
+t+ 97.5s addr17430 running（开始）results=45
+t+ 97.5s addr17431 running（开始）results=45
+t+ 97.5s addr17432 running（开始）results=45
+t+ 97.5s addr17433 running（开始）results=45
+t+ 97.5s addr17434 running（开始）results=45
+t+ 97.5s addr17435 running（开始）results=45
+t+ 97.5s addr17436 running（开始）results=45
+t+ 97.5s addr17437 running（开始）results=45
+t+ 97.5s addr17438 running（开始）results=45
+t+103.5s addr17411 failed people=0 results=45
+t+103.5s addr17413 failed people=0 results=45
+t+103.5s addr17424 failed people=0 results=45
+t+112.8s addr17414 done people=12 results=52
+t+124.9s addr17423 failed people=0 results=54
+t+131.4s addr17410 done people=21 results=61
+t+167.5s addr17427 done people=4 results=79
+t+194.8s addr17425 failed people=0 results=95
+t+194.8s addr17426 failed people=0 results=95
+t+200.8s addr17422 done people=12 results=100
+t+212.9s addr17429 done people=4 results=105
+t+222.0s addr17431 done people=4 results=114
+t+225.0s addr17428 done people=12 results=114
+t+288.9s addr17433 failed people=0 results=123
+t+294.9s addr17432 failed people=0 results=123
+t+307.0s addr17434 failed people=0 results=123
+t+307.0s addr17439 running（开始）results=123
+t+307.0s addr17440 running（开始）results=123
+t+307.0s addr17441 running（开始）results=123
+t+307.0s addr17442 running（开始）results=123
+t+307.0s addr17443 running（开始）results=123
+t+307.0s addr17444 running（开始）results=123
+t+307.0s addr17445 running（开始）results=123
+t+307.0s addr17446 running（开始）results=123
+t+328.1s addr17435 failed people=0 results=127
+t+361.2s addr17419 failed people=20 results=141
+t+379.8s addr17437 failed people=0 results=148
+t+379.8s addr17438 failed people=0 results=148
+t+401.5s addr17436 failed people=0 results=161
+t+410.8s addr17440 done people=5 results=167
+t+419.9s addr17439 failed people=0 results=172
+t+432.0s addr17442 done people=7 results=180
+t+432.0s addr17443 done people=2 results=180
+t+465.0s addr17415 failed people=31 results=205
+t+465.0s addr17430 done people=32 results=205
+t+519.1s addr17445 failed people=0 results=210
+t+525.1s addr17446 failed people=0 results=210
+t+579.2s addr17441 done people=19 results=224
+t+666.3s addr17444 failed people=10 results=235
+t+741.3s addr17421 failed people=41 results=255
+===== 汇总 =====
+results: 0 -> 255（新增 255）
+每条用时（开始->终态，秒）/人数:
+  addr17407: 未终态
+  addr17408: 未终态
+  addr17409: 未终态
+  addr17410: -1796623894 秒 people=21
+  addr17411: -1796623922 秒 people=0
+  addr17412: 未终态
+  addr17413: -1796623922 秒 people=0
+  addr17414: -1796623913 秒 people=12
+  addr17415: -1796623560 秒 people=31
+  addr17416: 未终态
+  addr17417: 未终态
+  addr17418: 未终态
+  addr17419: -1796623664 秒 people=20
+  addr17420: 未终态
+  addr17421: -1796623284 秒 people=41
+  addr17422: -1796623825 秒 people=12
+  addr17423: -1796623986 秒 people=0
+  addr17424: -1796624007 秒 people=0
+  addr17425: -1796623916 秒 people=0
+  addr17426: -1796623916 秒 people=0
+  addr17427: -1796623943 秒 people=4
+  addr17428: -1796623886 秒 people=12
+  addr17429: -1796623898 秒 people=4
+  addr17430: -1796623646 秒 people=32
+  addr17431: -1796623889 秒 people=4
+  addr17432: -1796623816 秒 people=0
+  addr17433: -1796623822 秒 people=0
+  addr17434: -1796623804 秒 people=0
+  addr17435: -1796623783 秒 people=0
+  addr17436: -1796623709 秒 people=0
+  addr17437: -1796623731 秒 people=0
+  addr17438: -1796623731 秒 people=0
+  addr17439: 113 秒 people=0
+  addr17440: 104 秒 people=5
+  addr17441: 272 秒 people=19
+  addr17442: 125 秒 people=7
+  addr17443: 125 秒 people=2
+  addr17444: 359 秒 people=10
+  addr17445: 212 秒 people=0
+  addr17446: 218 秒 people=0

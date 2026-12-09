@@ -1,0 +1,8 @@
+  [cold] areelia-cortes        173.62.248.19   turnstile 文档3次429 票61s 未进 挂件峰值0 人链0 墙142s
+  [cold] eibio-manzano         47.187.13.181   turnstile 文档1次429 票- 未进 挂件峰值0 人链0 墙143s
+  [cold] marcelino-cerro       172.56.10.125   turnstile 文档1次429 票- 未进 挂件峰值0 人链0 墙141s
+  [cold] keylani-andujar       96.68.28.66     turnstile 文档1次429 票- 未进 挂件峰值0 人链0 墙142s
+  [cold] laxus-gallegos        38.130.194.81   turnstile 文档1次429 票- 未进 挂件峰值0 人链0 墙140s
+  [cold] shamya-diaz           209.122.219.185 turnstile 文档2次429 票- 未进 挂件峰值0 人链0 墙143s
+
+=== cold：事件6 拦门6 进门0 带票1 出现429的事件6 挂件渲染过的事件0 ===

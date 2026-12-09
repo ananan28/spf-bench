@@ -1,0 +1,1068 @@
+  0           RESUME                   0
+
+  2           LOAD_CONST               0 ('214 原样字节码 + 只加一刀：把 nodriver 模块级注册表里「进程已经死了」的浏览器摘掉。\n\n214 那七个模块的 .pyc 一个字节都没改（出货前用逐函数 sha256 与 214 对平）。这里只多挂一层壳。\n\n为什么只有这一刀：\n  nodriver/core/browser.py:368 每 start() 一次就往 nodriver/core/util.py:27 的\n  __registered__instances__（模块级 set）里 add(self)；全项目只有 util.deconstruct_browser()\n  会 clear()，而 214 从头到尾没调用过它。214 的 FPS 是「一次尝试 = 一个出口 = 开一副、用完杀一副」，\n  所以每副浏览器死后 Browser→tabs→Connection→mycdp 那整棵对象图永久留在 TPS抓取器.exe 进程里。\n  这就是任务管理器里那一列越滚越大、只有结束进程才还得回来的全部来历。\n\n  摘除条件用「_process 为空 或 returncode 不为 None」——**还活着的一概不摘**，\n  免得关窗口时 nodriver 收不到清理反而留下隐形 Chrome。\n')
+              STORE_NAME               0 (__doc__)
+
+ 16           LOAD_CONST               1 (0)
+              LOAD_CONST               2 (None)
+              IMPORT_NAME              1 (gc)
+              STORE_NAME               1 (gc)
+
+ 17           LOAD_CONST               1 (0)
+              LOAD_CONST               2 (None)
+              IMPORT_NAME              2 (os)
+              STORE_NAME               2 (os)
+
+ 18           LOAD_CONST               1 (0)
+              LOAD_CONST               2 (None)
+              IMPORT_NAME              3 (sys)
+              STORE_NAME               3 (sys)
+
+ 19           LOAD_CONST               1 (0)
+              LOAD_CONST               2 (None)
+              IMPORT_NAME              4 (threading)
+              STORE_NAME               4 (threading)
+
+ 20           LOAD_CONST               1 (0)
+              LOAD_CONST               2 (None)
+              IMPORT_NAME              5 (time)
+              STORE_NAME               5 (time)
+
+ 22           LOAD_CONST               3 (20.0)
+              STORE_NAME               6 (SWEEP_EVERY_S)
+
+ 23           LOAD_CONST               4 (6)
+              STORE_NAME               7 (GC_EVERY_SWEEPS)
+
+ 24           LOAD_CONST               5 (40)
+              STORE_NAME               8 (PROBE_MAX)
+
+ 26           LOAD_CONST               1 (0)
+              LOAD_CONST               1 (0)
+              LOAD_CONST               1 (0)
+              LOAD_CONST               1 (0)
+              LOAD_CONST               6 (('sweeps', 'detached', 'skipped_live', 'errors'))
+              BUILD_CONST_KEY_MAP      4
+              STORE_NAME               9 (_counts)
+
+ 27           LOAD_NAME                4 (threading)
+              LOAD_ATTR               20 (Lock)
+              PUSH_NULL
+              CALL                     0
+              STORE_NAME              11 (_lock)
+
+ 28           LOAD_CONST               7 (False)
+              BUILD_LIST               1
+              STORE_NAME              12 (_installed)
+
+ 31           LOAD_CONST               8 (<code object _base_dir at 0x0000025044C294D0, file "tps214_boot.py", line 31>)
+              MAKE_FUNCTION
+              STORE_NAME              13 (_base_dir)
+
+ 40           LOAD_CONST               9 (<code object _note at 0x00000250448BEF70, file "tps214_boot.py", line 40>)
+              MAKE_FUNCTION
+              STORE_NAME              14 (_note)
+
+ 56           LOAD_CONST              10 (<code object _registry at 0x0000025044C99790, file "tps214_boot.py", line 56>)
+              MAKE_FUNCTION
+              STORE_NAME              15 (_registry)
+
+ 69           LOAD_NAME                8 (PROBE_MAX)
+              BUILD_TUPLE              1
+              LOAD_CONST              11 (<code object detach_dead at 0x000002504452B090, file "tps214_boot.py", line 69>)
+              MAKE_FUNCTION
+              SET_FUNCTION_ATTRIBUTE   1 (defaults)
+              STORE_NAME              16 (detach_dead)
+
+ 92           LOAD_CONST              12 (<code object _sweep at 0x0000025044463E30, file "tps214_boot.py", line 92>)
+              MAKE_FUNCTION
+              STORE_NAME              17 (_sweep)
+
+120           LOAD_CONST              13 (<code object _wrap_close at 0x0000025044763120, file "tps214_boot.py", line 120>)
+              MAKE_FUNCTION
+              STORE_NAME              18 (_wrap_close)
+
+148           LOAD_CONST              14 (<code object _watch at 0x0000025044546E40, file "tps214_boot.py", line 148>)
+              MAKE_FUNCTION
+              STORE_NAME              19 (_watch)
+
+160           LOAD_CONST              15 (<code object install at 0x00000250448F7200, file "tps214_boot.py", line 160>)
+              MAKE_FUNCTION
+              STORE_NAME              20 (install)
+
+178           LOAD_CONST              16 (<code object run at 0x0000025044C47440, file "tps214_boot.py", line 178>)
+              MAKE_FUNCTION
+              STORE_NAME              21 (run)
+
+186           LOAD_NAME               22 (__name__)
+              LOAD_CONST              17 ('__main__')
+              COMPARE_OP              88 (bool(==))
+              POP_JUMP_IF_FALSE        8 (to L1)
+
+187           LOAD_NAME               21 (run)
+              PUSH_NULL
+              CALL                     0
+              POP_TOP
+              RETURN_CONST             2 (None)
+
+186   L1:     RETURN_CONST             2 (None)
+
+Disassembly of <code object _base_dir at 0x0000025044C294D0, file "tps214_boot.py", line 31>:
+  31           RESUME                   0
+
+  32           NOP
+
+  33   L1:     LOAD_GLOBAL              1 (getattr + NULL)
+               LOAD_GLOBAL              2 (sys)
+               LOAD_CONST               1 ('frozen')
+               LOAD_CONST               2 (False)
+               CALL                     3
+               TO_BOOL
+               POP_JUMP_IF_FALSE       74 (to L3)
+
+  34           LOAD_GLOBAL              4 (os)
+               LOAD_ATTR                6 (path)
+               LOAD_ATTR                9 (dirname + NULL|self)
+               LOAD_GLOBAL              4 (os)
+               LOAD_ATTR                6 (path)
+               LOAD_ATTR               11 (abspath + NULL|self)
+               LOAD_GLOBAL              2 (sys)
+               LOAD_ATTR               12 (executable)
+               CALL                     1
+               CALL                     1
+       L2:     RETURN_VALUE
+
+  33   L3:     NOP
+
+  37   L4:     LOAD_GLOBAL              4 (os)
+               LOAD_ATTR               16 (getcwd)
+               PUSH_NULL
+               CALL                     0
+               RETURN_VALUE
+
+  --   L5:     PUSH_EXC_INFO
+
+  35           LOAD_GLOBAL             14 (BaseException)
+               CHECK_EXC_MATCH
+               POP_JUMP_IF_FALSE        3 (to L7)
+               POP_TOP
+
+  36   L6:     POP_EXCEPT
+               JUMP_BACKWARD_NO_INTERRUPT 33 (to L4)
+
+  35   L7:     RERAISE                  0
+
+  --   L8:     COPY                     3
+               POP_EXCEPT
+               RERAISE                  1
+ExceptionTable:
+  L1 to L2 -> L5 [0]
+  L5 to L6 -> L8 [1] lasti
+  L7 to L8 -> L8 [1] lasti
+
+Disassembly of <code object _note at 0x00000250448BEF70, file "tps214_boot.py", line 40>:
+  40            RESUME                   0
+
+  44            LOAD_GLOBAL              1 (_base_dir + NULL)
+                CALL                     0
+                LOAD_GLOBAL              2 (os)
+                LOAD_ATTR                4 (path)
+                LOAD_ATTR                7 (join + NULL|self)
+                LOAD_GLOBAL              1 (_base_dir + NULL)
+                CALL                     0
+                LOAD_CONST               1 ('logs')
+                CALL                     2
+
+  45            LOAD_GLOBAL              2 (os)
+                LOAD_ATTR                8 (environ)
+                LOAD_ATTR               11 (get + NULL|self)
+                LOAD_CONST               2 ('TEMP')
+                CALL                     1
+                COPY                     1
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L1)
+                POP_TOP
+                LOAD_CONST               3 ('.')
+
+  44    L1:     BUILD_TUPLE              3
+                GET_ITER
+        L2:     FOR_ITER               158 (to L8)
+                STORE_FAST               1 (d)
+
+  46            NOP
+
+  47    L3:     LOAD_GLOBAL              2 (os)
+                LOAD_ATTR                4 (path)
+                LOAD_ATTR               13 (isdir + NULL|self)
+                LOAD_FAST                1 (d)
+                CALL                     1
+                TO_BOOL
+                POP_JUMP_IF_TRUE        22 (to L4)
+
+  48            LOAD_GLOBAL              2 (os)
+                LOAD_ATTR               14 (makedirs)
+                PUSH_NULL
+                LOAD_FAST                1 (d)
+                CALL                     1
+                POP_TOP
+
+  49    L4:     LOAD_GLOBAL             17 (open + NULL)
+                LOAD_GLOBAL              2 (os)
+                LOAD_ATTR                4 (path)
+                LOAD_ATTR                7 (join + NULL|self)
+                LOAD_FAST                1 (d)
+                LOAD_CONST               4 ('内存钩子.txt')
+                CALL                     2
+                LOAD_CONST               5 ('a')
+                LOAD_CONST               6 ('utf-8')
+                LOAD_CONST               7 ('replace')
+                LOAD_CONST               8 (('encoding', 'errors'))
+                CALL_KW                  4
+                BEFORE_WITH
+        L5:     STORE_FAST               2 (fh)
+
+  50            LOAD_FAST                2 (fh)
+                LOAD_ATTR               19 (write + NULL|self)
+                LOAD_GLOBAL             20 (time)
+                LOAD_ATTR               22 (strftime)
+                PUSH_NULL
+                LOAD_CONST               9 ('%m-%d %H:%M:%S')
+                CALL                     1
+                CONVERT_VALUE            1 (str)
+                FORMAT_SIMPLE
+                LOAD_CONST              10 (' ')
+                LOAD_FAST                0 (msg)
+                CONVERT_VALUE            1 (str)
+                FORMAT_SIMPLE
+                LOAD_CONST              11 ('\n')
+                BUILD_STRING             4
+                CALL                     1
+                POP_TOP
+
+  49    L6:     LOAD_CONST              12 (None)
+                LOAD_CONST              12 (None)
+                LOAD_CONST              12 (None)
+                CALL                     2
+                POP_TOP
+
+  51    L7:     POP_TOP
+                RETURN_CONST            12 (None)
+
+  44    L8:     END_FOR
+                POP_TOP
+                RETURN_CONST            12 (None)
+
+  49    L9:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         1 (to L10)
+                RERAISE                  2
+       L10:     POP_TOP
+       L11:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD_NO_INTERRUPT 19 (to L7)
+
+  --   L12:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+       L13:     PUSH_EXC_INFO
+
+  52            LOAD_GLOBAL             24 (BaseException)
+                CHECK_EXC_MATCH
+                POP_JUMP_IF_FALSE        4 (to L15)
+                POP_TOP
+
+  53   L14:     POP_EXCEPT
+                JUMP_BACKWARD          193 (to L2)
+
+  52   L15:     RERAISE                  0
+
+  --   L16:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+ExceptionTable:
+  L3 to L5 -> L13 [1]
+  L5 to L6 -> L9 [2] lasti
+  L6 to L7 -> L13 [1]
+  L9 to L11 -> L12 [4] lasti
+  L11 to L13 -> L13 [1]
+  L13 to L14 -> L16 [2] lasti
+  L15 to L16 -> L16 [2] lasti
+
+Disassembly of <code object _registry at 0x0000025044C99790, file "tps214_boot.py", line 56>:
+  56           RESUME                   0
+
+  60           NOP
+
+  61   L1:     LOAD_GLOBAL              0 (sys)
+               LOAD_ATTR                2 (modules)
+               LOAD_ATTR                5 (get + NULL|self)
+               LOAD_CONST               1 ('nodriver.core.util')
+               CALL                     1
+               STORE_FAST               0 (nu)
+
+  62           LOAD_FAST                0 (nu)
+               POP_JUMP_IF_NOT_NONE     1 (to L3)
+
+  63   L2:     RETURN_CONST             2 (None)
+
+  64   L3:     LOAD_FAST                0 (nu)
+               LOAD_ATTR                7 (get_registered_instances + NULL|self)
+               CALL                     0
+       L4:     RETURN_VALUE
+
+  --   L5:     PUSH_EXC_INFO
+
+  65           LOAD_GLOBAL              8 (BaseException)
+               CHECK_EXC_MATCH
+               POP_JUMP_IF_FALSE        3 (to L7)
+               POP_TOP
+
+  66   L6:     POP_EXCEPT
+               RETURN_CONST             2 (None)
+
+  65   L7:     RERAISE                  0
+
+  --   L8:     COPY                     3
+               POP_EXCEPT
+               RERAISE                  1
+ExceptionTable:
+  L1 to L2 -> L5 [0]
+  L3 to L4 -> L5 [0]
+  L5 to L6 -> L8 [1] lasti
+  L7 to L8 -> L8 [1] lasti
+
+Disassembly of <code object detach_dead at 0x000002504452B090, file "tps214_boot.py", line 69>:
+  69            RESUME                   0
+
+  71            LOAD_GLOBAL              1 (_registry + NULL)
+                CALL                     0
+                STORE_FAST               1 (reg)
+
+  72            LOAD_FAST                1 (reg)
+                POP_JUMP_IF_NOT_NONE     1 (to L1)
+
+  73            RETURN_CONST             2 ((0, 0))
+
+  74    L1:     LOAD_CONST               3 (0)
+                COPY                     1
+                STORE_FAST               2 (gone)
+                COPY                     1
+                STORE_FAST_STORE_FAST   52 (live, seen)
+
+  75            LOAD_GLOBAL              3 (list + NULL)
+                LOAD_FAST                1 (reg)
+                CALL                     1
+                GET_ITER
+        L2:     FOR_ITER                77 (to L7)
+                STORE_FAST               5 (b)
+
+  76            LOAD_FAST_LOAD_FAST     64 (seen, limit)
+                COMPARE_OP             188 (bool(>=))
+                POP_JUMP_IF_FALSE        4 (to L3)
+
+  77            POP_TOP
+
+  89            LOAD_FAST_LOAD_FAST     35 (gone, live)
+                BUILD_TUPLE              2
+                RETURN_VALUE
+
+  78    L3:     LOAD_FAST                4 (seen)
+                LOAD_CONST               4 (1)
+                BINARY_OP               13 (+=)
+                STORE_FAST               4 (seen)
+
+  79            LOAD_GLOBAL              5 (getattr + NULL)
+                LOAD_FAST                5 (b)
+                LOAD_CONST               5 ('_process')
+                LOAD_CONST               1 (None)
+                CALL                     3
+                STORE_FAST               6 (p)
+
+  80            LOAD_FAST                6 (p)
+                POP_JUMP_IF_NONE        21 (to L4)
+                LOAD_GLOBAL              5 (getattr + NULL)
+                LOAD_FAST                6 (p)
+                LOAD_CONST               6 ('returncode')
+                LOAD_CONST               1 (None)
+                CALL                     3
+                POP_JUMP_IF_NOT_NONE     7 (to L4)
+
+  81            LOAD_FAST                3 (live)
+                LOAD_CONST               4 (1)
+                BINARY_OP               13 (+=)
+                STORE_FAST               3 (live)
+
+  82            JUMP_BACKWARD           54 (to L2)
+
+  83    L4:     NOP
+
+  84    L5:     LOAD_FAST                1 (reg)
+                LOAD_ATTR                7 (discard + NULL|self)
+                LOAD_FAST                5 (b)
+                CALL                     1
+                POP_TOP
+
+  85            LOAD_FAST                2 (gone)
+                LOAD_CONST               4 (1)
+                BINARY_OP               13 (+=)
+                STORE_FAST               2 (gone)
+        L6:     JUMP_BACKWARD           79 (to L2)
+
+  75    L7:     END_FOR
+                POP_TOP
+
+  89            LOAD_FAST_LOAD_FAST     35 (gone, live)
+                BUILD_TUPLE              2
+                RETURN_VALUE
+
+  --    L8:     PUSH_EXC_INFO
+
+  86            LOAD_GLOBAL              8 (BaseException)
+                CHECK_EXC_MATCH
+                POP_JUMP_IF_FALSE       55 (to L17)
+                POP_TOP
+
+  87            LOAD_GLOBAL             10 (_lock)
+                BEFORE_WITH
+        L9:     POP_TOP
+
+  88            LOAD_GLOBAL             12 (_counts)
+                LOAD_CONST               7 ('errors')
+                COPY                     2
+                COPY                     2
+                BINARY_SUBSCR
+                LOAD_CONST               4 (1)
+                BINARY_OP               13 (+=)
+                SWAP                     3
+                SWAP                     2
+                STORE_SUBSCR
+
+  87   L10:     LOAD_CONST               1 (None)
+                LOAD_CONST               1 (None)
+                LOAD_CONST               1 (None)
+                CALL                     2
+                POP_TOP
+       L11:     POP_EXCEPT
+                JUMP_BACKWARD          129 (to L2)
+       L12:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         1 (to L13)
+                RERAISE                  2
+       L13:     POP_TOP
+       L14:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+       L15:     POP_EXCEPT
+                JUMP_BACKWARD          145 (to L2)
+
+  --   L16:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+  86   L17:     RERAISE                  0
+
+  --   L18:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+ExceptionTable:
+  L5 to L6 -> L8 [1]
+  L8 to L9 -> L18 [2] lasti
+  L9 to L10 -> L12 [3] lasti
+  L10 to L11 -> L18 [2] lasti
+  L12 to L14 -> L16 [5] lasti
+  L14 to L15 -> L18 [2] lasti
+  L16 to L18 -> L18 [2] lasti
+
+Disassembly of <code object _sweep at 0x0000025044463E30, file "tps214_boot.py", line 92>:
+  92            RESUME                   0
+
+  94            NOP
+
+  95    L1:     LOAD_GLOBAL              1 (detach_dead + NULL)
+                CALL                     0
+                UNPACK_SEQUENCE          2
+                STORE_FAST_STORE_FAST   18 (gone, live)
+
+  96            LOAD_GLOBAL              2 (_lock)
+                BEFORE_WITH
+        L2:     POP_TOP
+
+  97            LOAD_GLOBAL              4 (_counts)
+                LOAD_CONST               1 ('sweeps')
+                COPY                     2
+                COPY                     2
+                BINARY_SUBSCR
+                LOAD_CONST               2 (1)
+                BINARY_OP               13 (+=)
+                SWAP                     3
+                SWAP                     2
+                STORE_SUBSCR
+
+  98            LOAD_GLOBAL              4 (_counts)
+                LOAD_CONST               3 ('detached')
+                COPY                     2
+                COPY                     2
+                BINARY_SUBSCR
+                LOAD_FAST                1 (gone)
+                BINARY_OP               13 (+=)
+                SWAP                     3
+                SWAP                     2
+                STORE_SUBSCR
+
+  99            LOAD_GLOBAL              4 (_counts)
+                LOAD_CONST               4 ('skipped_live')
+                COPY                     2
+                COPY                     2
+                BINARY_SUBSCR
+                LOAD_FAST                2 (live)
+                BINARY_OP               13 (+=)
+                SWAP                     3
+                SWAP                     2
+                STORE_SUBSCR
+
+ 100            LOAD_GLOBAL              4 (_counts)
+                LOAD_CONST               1 ('sweeps')
+                BINARY_SUBSCR
+                STORE_FAST               3 (n)
+
+ 101            LOAD_GLOBAL              4 (_counts)
+                LOAD_CONST               3 ('detached')
+                BINARY_SUBSCR
+                STORE_FAST               4 (d)
+
+  96    L3:     LOAD_CONST               5 (None)
+                LOAD_CONST               5 (None)
+                LOAD_CONST               5 (None)
+                CALL                     2
+                POP_TOP
+
+ 102    L4:     LOAD_FAST                1 (gone)
+                TO_BOOL
+                POP_JUMP_IF_FALSE       47 (to L8)
+
+ 103    L5:     NOP
+
+ 104    L6:     LOAD_GLOBAL              6 (gc)
+                LOAD_ATTR                8 (collect)
+                PUSH_NULL
+                CALL                     0
+                POP_TOP
+
+ 107    L7:     LOAD_FAST_CHECK          4 (d)
+                LOAD_FAST                1 (gone)
+                BINARY_OP               10 (-)
+                LOAD_CONST               6 (0)
+                COMPARE_OP              88 (bool(==))
+                POP_JUMP_IF_FALSE       16 (to L8)
+
+ 108            LOAD_GLOBAL             13 (_note + NULL)
+                LOAD_CONST               7 ('[%s] 第一次真摘到了：本轮摘 %d 副、在用的 %d 副没动，累计摘除 %d 副')
+
+ 109            LOAD_FAST_LOAD_FAST      1 (reason, gone)
+                LOAD_FAST_LOAD_FAST     36 (live, d)
+                BUILD_TUPLE              4
+
+ 108            BINARY_OP                6 (%)
+                CALL                     1
+                POP_TOP
+
+ 110    L8:     LOAD_FAST_CHECK          3 (n)
+                TO_BOOL
+                POP_JUMP_IF_FALSE       48 (to L9)
+                LOAD_FAST                3 (n)
+                LOAD_CONST               8 (50)
+                BINARY_OP                6 (%)
+                LOAD_CONST               6 (0)
+                COMPARE_OP              88 (bool(==))
+                POP_JUMP_IF_FALSE       39 (to L9)
+
+ 111            LOAD_GLOBAL             13 (_note + NULL)
+                LOAD_CONST               9 ('[%s] 第 %d 轮：累计摘除 %d 副，跳过在用的 %d 次，出错 %d 次')
+
+ 112            LOAD_FAST_LOAD_FAST      3 (reason, n)
+                LOAD_GLOBAL              4 (_counts)
+                LOAD_CONST               3 ('detached')
+                BINARY_SUBSCR
+                LOAD_GLOBAL              4 (_counts)
+                LOAD_CONST               4 ('skipped_live')
+                BINARY_SUBSCR
+                LOAD_GLOBAL              4 (_counts)
+                LOAD_CONST              10 ('errors')
+                BINARY_SUBSCR
+                BUILD_TUPLE              5
+
+ 111            BINARY_OP                6 (%)
+                CALL                     1
+                POP_TOP
+
+ 113    L9:     LOAD_FAST                1 (gone)
+       L10:     RETURN_VALUE
+
+  96   L11:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         1 (to L12)
+                RERAISE                  2
+       L12:     POP_TOP
+       L13:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD_NO_INTERRUPT 125 (to L4)
+
+  --   L14:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+       L15:     PUSH_EXC_INFO
+
+ 105            LOAD_GLOBAL             10 (BaseException)
+                CHECK_EXC_MATCH
+                POP_JUMP_IF_FALSE        3 (to L17)
+                POP_TOP
+
+ 106   L16:     POP_EXCEPT
+                JUMP_BACKWARD_NO_INTERRUPT 111 (to L7)
+
+ 105   L17:     RERAISE                  0
+
+  --   L18:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+       L19:     PUSH_EXC_INFO
+
+ 114            LOAD_GLOBAL             10 (BaseException)
+                CHECK_EXC_MATCH
+                POP_JUMP_IF_FALSE       53 (to L27)
+                POP_TOP
+
+ 115            LOAD_GLOBAL              2 (_lock)
+                BEFORE_WITH
+       L20:     POP_TOP
+
+ 116            LOAD_GLOBAL              4 (_counts)
+                LOAD_CONST              10 ('errors')
+                COPY                     2
+                COPY                     2
+                BINARY_SUBSCR
+                LOAD_CONST               2 (1)
+                BINARY_OP               13 (+=)
+                SWAP                     3
+                SWAP                     2
+                STORE_SUBSCR
+
+ 115   L21:     LOAD_CONST               5 (None)
+                LOAD_CONST               5 (None)
+                LOAD_CONST               5 (None)
+                CALL                     2
+                POP_TOP
+                JUMP_FORWARD            17 (to L26)
+       L22:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         1 (to L23)
+                RERAISE                  2
+       L23:     POP_TOP
+       L24:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                JUMP_FORWARD             3 (to L26)
+
+  --   L25:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+ 117   L26:     POP_EXCEPT
+                RETURN_CONST             6 (0)
+
+ 114   L27:     RERAISE                  0
+
+  --   L28:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+ExceptionTable:
+  L1 to L2 -> L19 [0]
+  L2 to L3 -> L11 [1] lasti
+  L3 to L5 -> L19 [0]
+  L6 to L7 -> L15 [0]
+  L7 to L10 -> L19 [0]
+  L11 to L13 -> L14 [3] lasti
+  L13 to L15 -> L19 [0]
+  L15 to L16 -> L18 [1] lasti
+  L16 to L17 -> L19 [0]
+  L17 to L18 -> L18 [1] lasti
+  L18 to L19 -> L19 [0]
+  L19 to L20 -> L28 [1] lasti
+  L20 to L21 -> L22 [2] lasti
+  L21 to L22 -> L28 [1] lasti
+  L22 to L24 -> L25 [4] lasti
+  L24 to L26 -> L28 [1] lasti
+  L27 to L28 -> L28 [1] lasti
+
+Disassembly of <code object _wrap_close at 0x0000025044763120, file "tps214_boot.py", line 120>:
+  --            MAKE_CELL                3 (orig)
+
+ 120            RESUME                   0
+
+ 122            NOP
+
+ 123    L1:     LOAD_CONST               1 (0)
+                LOAD_CONST               2 (None)
+                IMPORT_NAME              0 (engine_fps)
+                STORE_FAST               0 (eng)
+
+ 126    L2:     LOAD_GLOBAL              5 (getattr + NULL)
+                LOAD_FAST                0 (eng)
+                LOAD_CONST               4 ('_close_browser')
+                LOAD_CONST               2 (None)
+                CALL                     3
+                STORE_DEREF              3 (orig)
+
+ 127            LOAD_DEREF               3 (orig)
+                POP_JUMP_IF_NONE        18 (to L3)
+                LOAD_GLOBAL              5 (getattr + NULL)
+                LOAD_DEREF               3 (orig)
+                LOAD_CONST               5 ('_mem214')
+                LOAD_CONST               3 (False)
+                CALL                     3
+                TO_BOOL
+                POP_JUMP_IF_FALSE        1 (to L4)
+
+ 128    L3:     RETURN_CONST             3 (False)
+
+ 129    L4:     LOAD_CONST               1 (0)
+                LOAD_CONST               2 (None)
+                IMPORT_NAME              3 (inspect)
+                STORE_FAST               1 (inspect)
+
+ 131            LOAD_FAST                1 (inspect)
+                LOAD_ATTR                9 (iscoroutinefunction + NULL|self)
+                LOAD_DEREF               3 (orig)
+                CALL                     1
+                TO_BOOL
+                POP_JUMP_IF_FALSE        9 (to L5)
+
+ 132            LOAD_CONST               9 ((None,))
+                LOAD_FAST                3 (orig)
+                BUILD_TUPLE              1
+                LOAD_CONST               6 (<code object _close_browser at 0x0000025043F7BDF0, file "tps214_boot.py", line 132>)
+                MAKE_FUNCTION
+                SET_FUNCTION_ATTRIBUTE   8 (closure)
+                SET_FUNCTION_ATTRIBUTE   1 (defaults)
+                STORE_FAST               2 (_close_browser)
+                JUMP_FORWARD             8 (to L6)
+
+ 138    L5:     LOAD_CONST               9 ((None,))
+                LOAD_FAST                3 (orig)
+                BUILD_TUPLE              1
+                LOAD_CONST               7 (<code object _close_browser at 0x0000025044CC2430, file "tps214_boot.py", line 138>)
+                MAKE_FUNCTION
+                SET_FUNCTION_ATTRIBUTE   8 (closure)
+                SET_FUNCTION_ATTRIBUTE   1 (defaults)
+                STORE_FAST               2 (_close_browser)
+
+ 143    L6:     LOAD_CONST               8 (True)
+                LOAD_FAST                2 (_close_browser)
+                STORE_ATTR               5 (_mem214)
+
+ 144            LOAD_FAST_LOAD_FAST     32 (_close_browser, eng)
+                STORE_ATTR               6 (_close_browser)
+
+ 145            RETURN_CONST             8 (True)
+
+  --    L7:     PUSH_EXC_INFO
+
+ 124            LOAD_GLOBAL              2 (BaseException)
+                CHECK_EXC_MATCH
+                POP_JUMP_IF_FALSE        3 (to L9)
+                POP_TOP
+
+ 125    L8:     POP_EXCEPT
+                RETURN_CONST             3 (False)
+
+ 124    L9:     RERAISE                  0
+
+  --   L10:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+ExceptionTable:
+  L1 to L2 -> L7 [0]
+  L7 to L8 -> L10 [1] lasti
+  L9 to L10 -> L10 [1] lasti
+
+Disassembly of <code object _close_browser at 0x0000025043F7BDF0, file "tps214_boot.py", line 132>:
+  --            COPY_FREE_VARS           1
+
+ 132            RETURN_GENERATOR
+                POP_TOP
+        L1:     RESUME                   0
+
+ 133    L2:     NOP
+
+ 134    L3:     LOAD_DEREF               2 (orig)
+                PUSH_NULL
+                LOAD_FAST_LOAD_FAST      1 (browser, log)
+                CALL                     2
+                GET_AWAITABLE            0
+                LOAD_CONST               0 (None)
+        L4:     SEND                     3 (to L7)
+        L5:     YIELD_VALUE              1
+        L6:     RESUME                   3
+                JUMP_BACKWARD_NO_INTERRUPT 5 (to L4)
+        L7:     END_SEND
+
+ 136    L8:     LOAD_GLOBAL              1 (_sweep + NULL)
+                LOAD_CONST               1 ('关浏览器')
+                CALL                     1
+                POP_TOP
+                RETURN_VALUE
+
+ 134    L9:     CLEANUP_THROW
+       L10:     JUMP_BACKWARD_NO_INTERRUPT 15 (to L7)
+
+  --   L11:     PUSH_EXC_INFO
+
+ 136            LOAD_GLOBAL              1 (_sweep + NULL)
+                LOAD_CONST               1 ('关浏览器')
+                CALL                     1
+                POP_TOP
+                RERAISE                  0
+
+  --   L12:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+       L13:     CALL_INTRINSIC_1         3 (INTRINSIC_STOPITERATION_ERROR)
+                RERAISE                  1
+ExceptionTable:
+  L1 to L2 -> L13 [0] lasti
+  L3 to L5 -> L11 [0]
+  L5 to L6 -> L9 [2]
+  L6 to L8 -> L11 [0]
+  L8 to L9 -> L13 [0] lasti
+  L9 to L10 -> L11 [0]
+  L11 to L12 -> L12 [1] lasti
+  L12 to L13 -> L13 [0] lasti
+
+Disassembly of <code object _close_browser at 0x0000025044CC2430, file "tps214_boot.py", line 138>:
+  --           COPY_FREE_VARS           1
+
+ 138           RESUME                   0
+
+ 139           NOP
+
+ 140   L1:     LOAD_DEREF               2 (orig)
+               PUSH_NULL
+               LOAD_FAST_LOAD_FAST      1 (browser, log)
+               CALL                     2
+
+ 142   L2:     LOAD_GLOBAL              1 (_sweep + NULL)
+               LOAD_CONST               1 ('关浏览器')
+               CALL                     1
+               POP_TOP
+               RETURN_VALUE
+
+  --   L3:     PUSH_EXC_INFO
+
+ 142           LOAD_GLOBAL              1 (_sweep + NULL)
+               LOAD_CONST               1 ('关浏览器')
+               CALL                     1
+               POP_TOP
+               RERAISE                  0
+
+  --   L4:     COPY                     3
+               POP_EXCEPT
+               RERAISE                  1
+ExceptionTable:
+  L1 to L2 -> L3 [0]
+  L3 to L4 -> L4 [1] lasti
+
+Disassembly of <code object _watch at 0x0000025044546E40, file "tps214_boot.py", line 148>:
+ 148            RESUME                   0
+
+ 149            LOAD_FAST                0 (stop)
+                LOAD_ATTR                1 (is_set + NULL|self)
+                CALL                     0
+                TO_BOOL
+                POP_JUMP_IF_TRUE        79 (to L6)
+
+ 150    L1:     LOAD_FAST                0 (stop)
+                LOAD_ATTR                3 (wait + NULL|self)
+                LOAD_GLOBAL              4 (SWEEP_EVERY_S)
+                CALL                     1
+                POP_TOP
+
+ 151            LOAD_FAST                0 (stop)
+                LOAD_ATTR                1 (is_set + NULL|self)
+                CALL                     0
+                TO_BOOL
+                POP_JUMP_IF_FALSE        1 (to L2)
+
+ 152            RETURN_CONST             0 (None)
+
+ 153    L2:     NOP
+
+ 154    L3:     LOAD_GLOBAL              7 (_sweep + NULL)
+                LOAD_CONST               1 ('轮询')
+                CALL                     1
+                POP_TOP
+
+ 149    L4:     LOAD_FAST                0 (stop)
+                LOAD_ATTR                1 (is_set + NULL|self)
+                CALL                     0
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L5)
+                JUMP_BACKWARD           78 (to L1)
+        L5:     RETURN_CONST             0 (None)
+        L6:     RETURN_CONST             0 (None)
+
+  --    L7:     PUSH_EXC_INFO
+
+ 155            LOAD_GLOBAL              8 (BaseException)
+                CHECK_EXC_MATCH
+                POP_JUMP_IF_FALSE       54 (to L16)
+                POP_TOP
+
+ 156            LOAD_GLOBAL             10 (_lock)
+                BEFORE_WITH
+        L8:     POP_TOP
+
+ 157            LOAD_GLOBAL             12 (_counts)
+                LOAD_CONST               2 ('errors')
+                COPY                     2
+                COPY                     2
+                BINARY_SUBSCR
+                LOAD_CONST               3 (1)
+                BINARY_OP               13 (+=)
+                SWAP                     3
+                SWAP                     2
+                STORE_SUBSCR
+
+ 156    L9:     LOAD_CONST               0 (None)
+                LOAD_CONST               0 (None)
+                LOAD_CONST               0 (None)
+                CALL                     2
+                POP_TOP
+       L10:     POP_EXCEPT
+                JUMP_BACKWARD           70 (to L4)
+       L11:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         1 (to L12)
+                RERAISE                  2
+       L12:     POP_TOP
+       L13:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+       L14:     POP_EXCEPT
+                JUMP_BACKWARD_NO_INTERRUPT 85 (to L4)
+
+  --   L15:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+ 155   L16:     RERAISE                  0
+
+  --   L17:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+ExceptionTable:
+  L3 to L4 -> L7 [0]
+  L7 to L8 -> L17 [1] lasti
+  L8 to L9 -> L11 [2] lasti
+  L9 to L10 -> L17 [1] lasti
+  L11 to L13 -> L15 [4] lasti
+  L13 to L14 -> L17 [1] lasti
+  L15 to L17 -> L17 [1] lasti
+
+Disassembly of <code object install at 0x00000250448F7200, file "tps214_boot.py", line 160>:
+160           RESUME                   0
+
+162           LOAD_GLOBAL              0 (_installed)
+              LOAD_CONST               1 (0)
+              BINARY_SUBSCR
+              TO_BOOL
+              POP_JUMP_IF_FALSE        1 (to L1)
+
+163           RETURN_CONST             2 (True)
+
+164   L1:     LOAD_CONST               2 (True)
+              LOAD_GLOBAL              0 (_installed)
+              LOAD_CONST               1 (0)
+              STORE_SUBSCR
+
+165           LOAD_GLOBAL              3 (_wrap_close + NULL)
+              CALL                     0
+              STORE_FAST               0 (ok)
+
+166           LOAD_GLOBAL              4 (threading)
+              LOAD_ATTR                6 (Event)
+              PUSH_NULL
+              CALL                     0
+              STORE_FAST               1 (stop)
+
+167           LOAD_FAST                1 (stop)
+              LOAD_GLOBAL              9 (globals + NULL)
+              CALL                     0
+              LOAD_CONST               3 ('_STOP')
+              STORE_SUBSCR
+
+168           LOAD_GLOBAL              4 (threading)
+              LOAD_ATTR               10 (Thread)
+              PUSH_NULL
+              LOAD_GLOBAL             12 (_watch)
+              LOAD_FAST                1 (stop)
+              BUILD_TUPLE              1
+              LOAD_CONST               4 ('mem214')
+              LOAD_CONST               2 (True)
+              LOAD_CONST               5 (('target', 'args', 'name', 'daemon'))
+              CALL_KW                  4
+              LOAD_ATTR               15 (start + NULL|self)
+              CALL                     0
+              POP_TOP
+
+169           LOAD_FAST                0 (ok)
+              TO_BOOL
+              POP_JUMP_IF_FALSE       20 (to L2)
+
+170           LOAD_GLOBAL             17 (_note + NULL)
+              LOAD_CONST               6 ('已通电：214 的关浏览器已包上摘除钩子，另有 %.0f 秒兜底轮询。（只摘 nodriver 注册表里进程已死的浏览器；214 的七个模块原样未改）')
+
+171           LOAD_GLOBAL             18 (SWEEP_EVERY_S)
+
+170           BINARY_OP                6 (%)
+              CALL                     1
+              POP_TOP
+
+175           LOAD_FAST                0 (ok)
+              RETURN_VALUE
+
+173   L2:     LOAD_GLOBAL             17 (_note + NULL)
+              LOAD_CONST               7 ('注意：兜底轮询已起，但 214 的 engine_fps._close_browser 没包上（改名了或导不进），摘除只能靠 %.0f 秒轮询这一条路。')
+
+174           LOAD_GLOBAL             18 (SWEEP_EVERY_S)
+
+173           BINARY_OP                6 (%)
+              CALL                     1
+              POP_TOP
+
+175           LOAD_FAST                0 (ok)
+              RETURN_VALUE
+
+Disassembly of <code object run at 0x0000025044C47440, file "tps214_boot.py", line 178>:
+178           RESUME                   0
+
+181           LOAD_CONST               1 (0)
+              LOAD_CONST               2 (None)
+              IMPORT_NAME              0 (app_tps)
+              STORE_FAST               0 (app_tps)
+
+182           LOAD_GLOBAL              3 (install + NULL)
+              CALL                     0
+              POP_TOP
+
+183           LOAD_FAST                0 (app_tps)
+              LOAD_ATTR                5 (main + NULL|self)
+              CALL                     0
+              POP_TOP
+              RETURN_CONST             2 (None)

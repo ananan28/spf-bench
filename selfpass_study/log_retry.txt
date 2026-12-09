@@ -1,0 +1,109 @@
+臂=retry 车道=3 事件=9 上限=150s
+   .步 launch+ip ok 5.5s
+   .步 launch+ip ok 6.2s
+   .步 launch+ip ok 6.6s
+   .步 goto 返回 7.6s
+   .步 poll1 CHAL 8s len6480 ifr0
+   .步 goto 返回 9.0s
+   .步 poll1 CHAL 9s len6476 ifr0
+   .步 goto 返回 9.5s
+   .步 poll1 CHAL 10s len6491 ifr0
+   .步 poll2 CHAL 14s len7182 ifr0
+   .步 poll2 CHAL 14s len7182 ifr0
+   .步 poll3 CHAL 16s len7283 ifr0
+   .步 poll3 CHAL 16s len7182 ifr0
+   .步 poll2 CHAL 16s len6492 ifr0
+   .步 poll3 CHAL 18s len6492 ifr0
+   .步 poll10 CHAL 32s len6478 ifr0
+   .步 poll10 CHAL 34s len7179 ifr0
+   .步 poll10 CHAL 38s len6489 ifr0
+   .步 poll20 CHAL 54s len7176 ifr0
+   .步 poll20 CHAL 59s len6475 ifr0
+   .步 poll20 CHAL 60s len6484 ifr0
+   .步 poll30 CHAL 76s len7183 ifr0
+   .步 poll30 CHAL 82s len7172 ifr0
+   .步 poll30 CHAL 85s len6492 ifr0
+   .步 poll40 CHAL 97s len6481 ifr0
+   .步 poll40 CHAL 105s len7180 ifr0
+   .步 poll50 CHAL 118s len7323 ifr0
+   .步 poll50 CHAL 125s len7318 ifr0
+   .步 poll60 CHAL 139s len7323 ifr0
+   .步 poll40 CHAL 146s len6484 ifr0
+   .步 poll60 CHAL 146s len7203 ifr0
+  [retry] keylani-andujar        75.88.85.24                                    turnstile 首CHAL@8s 未进 票- 挂151s 人链0
+  [retry] areelia-cortes         162.206.42.49                                  turnstile 首CHAL@10s 未进 票- 挂152s 人链0
+  [retry] eibio-manzano          74.73.32.190                                   turnstile 首CHAL@9s 未进 票146s 挂152s 人链0
+   .步 launch+ip ok 3.5s
+   .步 goto 返回 5.3s
+   .步 poll1 CHAL 5s len6479 ifr0
+   .步 launch+ip ok 4.9s
+   .步 poll2 CHAL 8s len6484 ifr0
+   .步 goto 返回 7.7s
+   .步 poll1 CHAL 8s len6492 ifr0
+   .步 poll3 CHAL 12s len7188 ifr0
+   .步 poll2 CHAL 11s len6495 ifr0
+   .步 launch+ip ok 14.5s
+   .步 poll3 CHAL 16s len7199 ifr0
+   .步 goto 返回 17.3s
+   .步 poll1 CHAL 17s len6489 ifr0
+   .步 poll10 CHAL 27s len7325 ifr0
+   .步 poll2 CHAL 30s len6504 ifr0
+   .步 poll10 CHAL 31s len7425 ifr0
+   .步 poll3 CHAL 41s len6489 ifr0
+   .步 poll20 CHAL 52s len7184 ifr0
+   .步 poll20 CHAL 52s len7327 ifr0
+   .步 poll10 CHAL 66s len6489 ifr0
+   .步 poll30 CHAL 73s len7188 ifr0
+   .步 poll30 CHAL 75s len7323 ifr0
+   .步 poll40 CHAL 96s len7187 ifr0
+   .步 poll40 CHAL 97s len7321 ifr0
+   .步 poll50 CHAL 117s len7325 ifr0
+   .步 poll20 CHAL 117s len6492 ifr0
+   .步 poll50 CHAL 118s len7322 ifr0
+   .步 poll60 CHAL 137s len7325 ifr0
+   .步 poll30 CHAL 137s len7432 ifr0
+   .步 poll60 CHAL 138s len7322 ifr0
+  [retry] laxus-gallegos         107.4.160.241                                  turnstile 首CHAL@5s 未进 票- 挂151s 人链0
+  [retry] shamya-diaz            190.107.254.166                                turnstile 首CHAL@8s 未进 票- 挂151s 人链0
+  [retry] marcelino-cerro        207.7.117.162                                  turnstile 首CHAL@17s 未进 票- 挂151s 人链0
+   .步 launch+ip ok 4.1s
+   .步 launch+ip ok 4.0s
+   .步 launch+ip ok 4.2s
+   .步 goto 返回 6.1s
+   .步 goto 返回 6.5s
+   .步 poll1 CHAL 6s len6462 ifr0
+   .步 poll1 CHAL 7s len6486 ifr0
+   .步 poll2 CHAL 10s len6486 ifr0
+   .步 poll2 CHAL 10s len6472 ifr0
+   .步 poll3 CHAL 13s len7176 ifr0
+   .步 poll3 CHAL 13s len7190 ifr0
+   .步 goto 返回 17.0s
+   .步 poll1 CHAL 17s len6497 ifr0
+   .步 poll2 CHAL 22s len7200 ifr0
+   .步 poll3 CHAL 24s len7439 ifr0
+   .步 poll10 CHAL 28s len7324 ifr0
+   .步 poll10 CHAL 28s len7311 ifr0
+   .步 poll10 CHAL 39s len7341 ifr0
+   .步 poll20 CHAL 49s len7325 ifr0
+   .步 poll20 CHAL 49s len7313 ifr0
+   .步 poll20 CHAL 60s len7338 ifr0
+   .步 poll30 CHAL 70s len7328 ifr0
+   .步 poll30 CHAL 71s len7314 ifr0
+   .步 poll30 CHAL 81s len7340 ifr0
+   .步 poll40 CHAL 92s len7327 ifr0
+   .步 poll40 CHAL 92s len7311 ifr0
+   .步 poll40 CHAL 103s len7342 ifr0
+   .步 poll50 CHAL 113s len7328 ifr0
+   .步 poll50 CHAL 113s len7305 ifr0
+   .步 poll50 CHAL 123s len7341 ifr0
+   .步 poll60 CHAL 133s len7328 ifr0
+   .步 poll60 CHAL 133s len7305 ifr0
+   .步 poll60 CHAL 144s len7341 ifr0
+  [retry] marilyan-gordon        216.49.130.123                                 turnstile 首CHAL@17s 未进 票- 挂152s 人链0
+  [retry] peodra-navarro         68.11.238.85                                   turnstile 首CHAL@7s 未进 票- 挂151s 人链0
+  [retry] nasly-vera             73.66.26.199                                   turnstile 首CHAL@6s 未进 票- 挂151s 人链0
+
+=== retry：事件9 拦门9 同出口进门0/9 拿到票1/9 ===
+   流型: {'turnstile': 9}
+   文档429: 9 / 9
+   reload 总次数: 0
