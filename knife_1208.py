@@ -10,9 +10,10 @@ install() 必须返回含函数名 + 生效计数的自证清单；返回空 = �
 import asyncio
 import json
 import os
+import random
 import time
 
-KNIFE = "".join(c for c in (os.environ.get("KNIFE") or "Z").upper() if c in "NZGKASRT")
+KNIFE = "".join(c for c in (os.environ.get("KNIFE") or "Z").upper() if c in "NZGKASRTUW")
 STATS = {}
 
 
@@ -663,6 +664,292 @@ def _install_R(spf, core, fps, tps182):
             {"计数器": st}]
 
 
+# ────────────────────────────── 刀 U（美国时区 + WebRTC 闸 + 视口随机） ──────────────────────────────
+# 三条改动分别落在不同层，原因是「会不会污染别的实例」：
+#   · WebRTC 闸 = 常量 → 一次性追加进 fps.BROWSER_ARGS（全局，逐实例追加会把列表越滚越长）；
+#   · 时区/视口 = 每实例不同 → 包 fps._open_browser，在它返回 (browser, tab) 之后、
+#     任何 tab.get() 之前对本实例的 tab 发 CDP（SPF 全链路不开新 tab，一包就全覆盖）。
+U_TZ = [x.strip() for x in (os.environ.get("TZPOOL") or
+        "America/Chicago,America/New_York,America/Denver,America/Los_Angeles").split(",") if x.strip()]
+U_SIZES = []
+for _s in (os.environ.get("SIZEPOOL") or
+           "1920x1080,1536x864,1440x900,1366x768,1600x900").split(","):
+    _m = _re_mod.match(r"(\d+)\s*[xX*]\s*(\d+)", _s.strip())
+    if _m:
+        U_SIZES.append((int(_m.group(1)), int(_m.group(2))))
+U_WEBRTC = "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"
+
+
+def _u_tab(out):
+    """从 _open_browser 的返回值（出厂是 (browser, tab)）里认出 tab：只认同时有 send/evaluate 的那个。"""
+    for o in (out if isinstance(out, (tuple, list)) else [out]):
+        if hasattr(o, "send") and hasattr(o, "evaluate"):
+            return o
+    return None
+
+
+async def _u_eval(tab, expr):
+    v = await tab.evaluate(expr, await_promise=False)
+    return getattr(v, "value", v)      # nodriver 有时给回 RemoteObject 而不是值
+
+
+def _install_U(spf, core, fps, tps182):
+    st = STATS["U"] = {"开实例": 0, "时区读数": {}, "偏移读数": {}, "视口读数": {}, "语言读数": {},
+                       "时区生效": 0, "时区未变": 0, "webrtc入参": 0, "err": 0, "last_err": ""}
+    if not U_TZ or not U_SIZES:
+        return [{"刀": "U 时区+WebRTC+视口随机", "自证": "FAIL 池子空 TZ=%r SIZE=%r" % (U_TZ, U_SIZES)}]
+    # 1) WebRTC 闸（全局常量）
+    try:
+        ba = fps.BROWSER_ARGS
+        if not any(U_WEBRTC in str(a) for a in ba):
+            ba.append(U_WEBRTC)
+        st["webrtc入参"] = sum(1 for a in fps.BROWSER_ARGS if U_WEBRTC in str(a))
+    except Exception as e:
+        st["err"] += 1
+        st["last_err"] = "webrtc:" + repr(e)[:110]
+
+    orig = fps.__dict__.setdefault("_KNIFE_PRISTINE_open_browser", fps._open_browser)
+
+    async def wrap(*args, **kw):
+        out = await orig(*args, **kw)
+        tab = _u_tab(out)
+        if tab is None:
+            st["err"] += 1
+            st["last_err"] = "认不出tab:" + type(out).__name__
+            return out
+        tz = random.choice(U_TZ)
+        w, h = random.choice(U_SIZES)
+        try:
+            from nodriver import cdp
+            await tab.send(cdp.emulation.set_timezone_override(tz))
+            await tab.send(cdp.emulation.set_locale_override("en-US"))
+            try:    # 只改宽高：先读回当前坐标，绝不把隐藏中的窗挪回屏内
+                _wid, b = await tab.get_window()
+                left = getattr(b, "left", None)
+                top = getattr(b, "top", None)
+                if left is None or top is None:
+                    left = top = -32000
+                await tab.set_window_state(int(left), int(top), w, h, "normal")
+            except Exception as e:
+                st["err"] += 1
+                st["last_err"] = "win:" + repr(e)[:110]
+            await asyncio.sleep(0.15)
+            got = str(await _u_eval(tab, "Intl.DateTimeFormat().resolvedOptions().timeZone"))
+            off = str(await _u_eval(tab, "new Date().getTimezoneOffset()"))
+            lang = str(await _u_eval(tab, "navigator.language"))
+            vp = str(await _u_eval(tab, "innerWidth + 'x' + innerHeight"))
+            st["开实例"] += 1
+            for key, val in (("时区读数", got), ("偏移读数", off), ("视口读数", vp), ("语言读数", lang)):
+                st[key][val] = st[key].get(val, 0) + 1
+            st["时区生效" if got == tz else "时区未变"] += 1
+        except Exception as e:
+            st["err"] += 1
+            st["last_err"] = "apply:" + repr(e)[:110]
+        return out
+
+    fps._open_browser = wrap
+    same = orig is fps.__dict__.get("_KNIFE_PRISTINE_open_browser")
+    return [{"刀": "U 美国时区随机(%d个)+WebRTC闸+视口随机(%d档)" % (len(U_TZ), len(U_SIZES)),
+             "挂载": "engine_fps._open_browser / engine_fps.BROWSER_ARGS",
+             "自证": "PASS 包的是出厂那个" if same else "FAIL 出厂锚点被换过",
+             "池子": {"tz": U_TZ, "size": ["%dx%d" % s for s in U_SIZES], "webrtc": st["webrtc入参"] == 1}},
+            {"计数器": st}]
+
+
+# ────────────────────────────── 刀 W（跨地址粘会话：同一浏览器 + 同一 sid 连打 K 条地址） ──────────────────────────────
+# 外部取证（2026-08/09 开放代理基准台，靶=Google SERP，三天复现；形状可信、绝对值不带走）：
+#   冷会话直打查询页 20.0%(33/165)，先走 7 页普通导航 84.4%(152/180)，合并 z=12.0；
+#   已经放行过的会话上，后续请求 108/109 通过（按位置 36/37、36/36、36/36）。
+#   ⇒ 受保护站的账更像「每个身份一次入场费」，不是「每次过路费」；短会话把入场费反复付。
+# 1207 出厂每条地址一个新浏览器一个新 sid = 每条地址重付一次入场费。本刀把会话留住。
+# 注意：close 出厂会把 relay 的累计字节 += 进 lane.traffic_bytes 再 stop，本刀留住会话时
+#       不触发这段，所以一个会话的流量全记在它最后一条地址上——车道内总量不变，逐址拆分偏斜。
+W_K = max(1, int(os.environ.get("STICKY_K") or "4"))
+W_DISCARD = set(x.strip() for x in (os.environ.get("W_DISCARD") or
+                "限流页,黑名单页(CF拒绝),断连/证书页").split(",") if x.strip())
+W_MAX_AGE = float(os.environ.get("STICKY_MAX_AGE") or "600")
+W_MAX_POOL = max(1, int(os.environ.get("STICKY_MAX_POOL") or "8"))   # 池子上限：键认错人也不许攒出一堆没关的窗   # 住宅代理粘性窗口实测 10~15 分钟，别抱着过期出口
+
+
+def _install_W(spf, core, fps, tps182):
+    orig_close = _anchor(spf, "close")
+    orig_open = _anchor(spf, "_open_once")
+    orig_read = _cur(spf, "read")
+    POOL = STATS["W_POOL"] = {}
+    st = STATS["W"] = {
+        "真开": 0, "留会话": 0, "复用": 0, "复用死窗": 0, "会话用尽": 0,
+        "弃于坏页": 0, "弃于超龄": 0, "中途弃会话": 0, "池内在飞": 0, "池满拒留": 0,
+        "摘池收窗": 0, "收窗失败": 0,
+        "复用秒": 0.0, "每会话址数": [], "err": 0, "last_err": "",
+    }
+
+    def _k(self):
+        # 出厂 idx 不能当键：列表道写死 -1、个人页是循环下标（已反汇编确认）。
+        # 真车道身份只有 opt["worker_id"]，一台浏览器就该绑一个它。
+        return getattr(self, "worker_id", None) or id(self.opt)
+
+    def _full(used):
+        return used + 1 >= W_K
+
+    def _sync():
+        st["池内在飞"] = len(POOL)
+
+    async def _retire(self, e):
+        """把一台不在自己手上的窗借到本车道上交给出厂收尾真关——摘池不收窗就是孤儿 Chrome。"""
+        if e is None or e.get("browser") is None or e["browser"] is self.browser:
+            return
+        st["摘池收窗"] += 1
+        keep = (self.browser, self.tab, self.relay, self.sid, self.ip, self.location, self.upstream)
+        self.browser, self.tab, self.relay = e["browser"], e["tab"], e["relay"]
+        self.sid, self.ip, self.location = e.get("sid"), e.get("ip"), e.get("location")
+        self.upstream = e.get("upstream")
+        try:
+            await orig_close(self)
+        except Exception as ex:
+            st["收窗失败"] += 1
+            st["last_err"] = ("收窗 " + (str(ex) or type(ex).__name__))[:70]
+        finally:
+            (self.browser, self.tab, self.relay, self.sid, self.ip,
+             self.location, self.upstream) = keep
+            _sync()
+
+    async def _take(self):
+        e = POOL.pop(_k(self), None)
+        _sync()
+        await _retire(self, e)
+
+    async def read_w(self, url, kind):
+        out = await orig_read(self, url, kind)
+        try:
+            if isinstance(out, (tuple, list)) and out:
+                self._w_fam = str(out[0] or "")
+        except Exception:
+            pass
+        return out
+
+    def _pid_of(b):
+        try:
+            pid = getattr(b, "_process_pid", None) or getattr(getattr(b, "process", None), "pid", None)
+            return int(pid) if pid else None
+        except Exception:
+            return None
+
+    async def close_w(self):
+        alive = self.browser is not None and self.tab is not None
+        used = int(getattr(self, "_w_used", 0) or 0)
+        bad = str(getattr(self, "_w_fam", "") or "") in W_DISCARD
+        if getattr(self, "_w_killing", False):      # 地址途中主动炸窗重开（撞题/撞限流），会话到此为止
+            st["中途弃会话"] += 1
+            await _take(self)
+            self._w_killing = False               # 窗口留给出厂收尾真关，先置空就等于漏个孤儿 Chrome
+            return await orig_close(self)
+        if not alive:
+            await _take(self)
+            return await orig_close(self)
+        if bad:
+            st["弃于坏页"] += 1
+            await _take(self)
+            return await orig_close(self)
+        if len(POOL) >= W_MAX_POOL and _k(self) not in POOL:
+            st["池满拒留"] += 1                  # 键认错人时的兜底：宁可多关一次，不许漏窗
+            return await orig_close(self)
+        if _full(used):
+            st["会话用尽"] += 1
+            st["每会话址数"].append(used + 1)
+            await _take(self)
+            return await orig_close(self)
+        await _take(self)                             # 同键已有别的窗（列表道/个人页交错）→ 先收掉再存新的
+        POOL[_k(self)] = {"browser": self.browser, "tab": self.tab, "relay": self.relay,
+                          "pid": _pid_of(self.browser),
+                          "sid": self.sid, "ip": self.ip, "location": self.location,
+                          "upstream": self.upstream, "opt": self.opt, "used": used,
+                          "t": time.time(), "wid": _k(self)}
+        st["留会话"] += 1
+        _sync()
+        self.browser = self.tab = None          # 别让本条地址的 lane 对象再持有
+        return None
+
+    async def open_w(self, force=False):
+        e = POOL.pop(_k(self), None)          # 先认领再探测：探测要 await，两条 lane 不许同时瞄上同一台
+        _sync()
+        if e is not None and time.time() - float(e.get("t", 0)) > W_MAX_AGE:
+            st["弃于超龄"] += 1
+            await _retire(self, e)
+            e = None
+        if force and e is not None:           # 途中撞题重开＝这条 worker 的会话作废，那台也得收掉
+            await _retire(self, e)
+            e = None
+        if e is not None and (e.get("wid") != _k(self) or _full(int(e.get("used", 0)))):
+            await _retire(self, e)            # 键认错人/次数已尽：宁可多关一次，不许漏窗
+            e = None
+        if e is None:
+            self._w_used = 0
+            st["真开"] += 1
+            if force:
+                self._w_killing = True        # 让里层 orig_open 开头那次 close 别把会话又存回去
+            try:
+                return await orig_open(self, force)
+            finally:
+                self._w_killing = False
+        t0 = time.time()
+        try:
+            await e["tab"].get("about:blank")   # 活体探测，顺带把上一条地址的页面卸干净
+            await e["tab"].evaluate("1+1", await_promise=False)
+        except Exception as ex:
+            st["复用死窗"] += 1
+            st["last_err"] = (str(ex) or type(ex).__name__)[:70]
+            await _retire(self, e)
+            self._w_used = 0
+            st["真开"] += 1
+            return await orig_open(self, True)
+        self.browser, self.tab, self.relay = e["browser"], e["tab"], e["relay"]
+        self.sid, self.ip, self.location = e["sid"], e["ip"], e["location"]
+        self.upstream = e["upstream"]
+        e["used"] = int(e["used"]) + 1
+        self._w_used = e["used"]
+        cost = time.time() - t0
+        st["复用"] += 1
+        st["复用秒"] += cost
+        self.log("粘会话复用 第%d/%d条地址 同窗同sid 省下次开+探路 用时%.2fs" % (e["used"] + 1, W_K, cost))
+        return None
+
+    spf.Lane.read = read_w
+    spf.Lane.close = close_w
+    spf.Lane._open_once = open_w
+
+    def _flush_at_exit():
+        """进程要走了：池里没人认领的那几台浏览器直接杀树，别在他任务栏留图标。"""
+        n = 0
+        for e in list(POOL.values()):
+            pid = e.get("pid") or _pid_of(e.get("browser"))
+            try:
+                if pid:
+                    fps.kill_browser_tree(int(pid))
+                    n += 1
+                elif e.get("browser") is not None:
+                    e["browser"].process.kill()
+                    n += 1
+            except Exception as ex:
+                st["err"] += 1
+                st["last_err"] = ("退出杀池 " + (str(ex) or type(ex).__name__))[:70]
+        st["臂末杀池"] = n
+        POOL.clear()
+        st["池内在飞"] = 0
+
+    import atexit
+    atexit.register(_flush_at_exit)
+    sizes = st["每会话址数"]
+    return [
+        {"刀": "W 跨地址粘会话（同浏览器+同sid 连打 %d 条地址，坏页即弃）" % W_K,
+         "挂载": "engine_spf.Lane._open_once + Lane.close + Lane.read",
+         "自证": "PASS 三处都换上了（出厂锚点在 _KNIFE_PRISTINE）"
+                 if spf.Lane._open_once is open_w and spf.Lane.close is close_w and spf.Lane.read is read_w
+                 else "FAIL 有一处没挂上",
+         "弃页族": sorted(W_DISCARD)},
+        {"计数器": st},
+    ]
+
+
 # ────────────────────────────── 刀 T（调度器死占位回收） ──────────────────────────────
 GRACE_S = float(os.environ.get("GRACE_S", "60"))   # 认领后隔几秒才算死占位（盖住 submit→线程起步 的空档）
 TDRILL = (os.environ.get("TDRILL") or "").strip() == "1"  # 台架：认领时故意制造一条卡死的 running，验刀真能捡回
@@ -903,8 +1190,12 @@ def install(spf, core, fps, tps182):
             proof += _install_R(spf, core, fps, tps182)
         elif kn == "T":
             proof += _install_T(spf, core, fps, tps182)
+        elif kn == "U":
+            proof += _install_U(spf, core, fps, tps182)
+        elif kn == "W":
+            proof += _install_W(spf, core, fps, tps182)
     if TDRILL and "T" not in KNIFE:            # 对照臂：只制造卡死行，不回收
         proof += _install_T(spf, core, fps, tps182, recycle_on=False)
     if not proof:
-        raise SystemExit("KNIFE 只认 N/Z/G/K/A/S/R/T 的组合（如 SR、SRT），现在=%r" % KNIFE)
+        raise SystemExit("KNIFE 只认 N/Z/G/K/A/S/R/T/U/W 的组合（如 SR、SRTU），现在=%r" % KNIFE)
     return proof
