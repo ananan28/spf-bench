@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
 """刀 W 离线自证（不碰网、不碰代理、不碰他机器上的 Chrome）：造假 spf 三件套，
-按 (全好 / 撞限流 / 死窗 / 途中炸窗 / 超龄 / idx撞号 / 生产形状 / 同道交错) 八个场景
+按 (全好 / 撞限流 / 死窗 / 途中炸窗 / 超龄 / idx撞号 / 生产形状 / 同道交错 / 出厂派发形状) 九个场景
 各看计数器增量，并且每一场都算一遍「孤儿窗」——没关、又不挂在池或车道手上的浏览器。
 
   python test_knife_W.py            # 默认 STICKY_K=4
-  STICKY_K=2 python test_knife_W.py
+  STICKY_K=2 python test_knife_W.py # 只验「孤儿窗 + 流量结帐」两类与 K 无关的断言；
+                                    # 八个场景的计数期望是按出厂 K=4 手算写死的，换 K 必然报错数
 """
 import asyncio
 import os
@@ -116,6 +117,15 @@ def snap(st, keys):
 
 
 def reset():
+    """开新场之前先把上一场池里剩的窗按「臂末杀池」的口径结掉：
+    出厂那边走的是 kill_browser_tree，流量在留会话那一刻已经结过，不该再记第二次。
+    不排空就会带着上一场的池容量进新场，池满拒留会把期望数字搅浑。"""
+    pool = K.STATS.get("W_POOL") or {}
+    for e in list(pool.values()):
+        if e.get("browser") is not None:
+            e["browser"].closed = True
+    pool.clear()
+    K.STATS["W"]["池内在飞"] = 0
     K_OBJ.clear()
     LANES.clear()
 
@@ -149,12 +159,15 @@ async def main():
 
     def audit(name):
         o = orphans()
-        print("     %s 收尾 → 孤儿窗 %s ｜ %s" % (name, o if o else "无", snap(st, KEYS)))
-        res.append(not o)
+        billed = sum(l.traffic_bytes for l in LANES)
+        want = 1000 * len(K_OBJ)          # 假中继每台固定 1000 字节：一台只能被结一次账
+        print("     %s 收尾 → 孤儿窗 %s ｜ 流量结帐 %d/%d ｜ %s" % (
+            name, o if o else "无", billed, want, snap(st, KEYS)))
+        res.append(not o and billed == want)
 
     # ── 场景一：6 条地址全正常，K=%d ──
-    base = dict(st)
     reset()
+    base = dict(st)
     for _ in range(6):
         await one(Lane(0, "w0", opt))
     d = {k: st[k] - base.get(k, 0) for k in KEYS}
@@ -165,8 +178,8 @@ async def main():
     audit("场景一")
 
     # ── 场景二：第 2 条地址收尾读到限流页 ⇒ 会话当场真关 ──
-    base = dict(st)
     reset()
+    base = dict(st)
     for fam in ("地址列表页", "限流页", "地址列表页"):
         ln = Lane(1, "w1", opt)
         ln._next_fam = fam
@@ -177,8 +190,8 @@ async def main():
     audit("场景二")
 
     # ── 场景三：池里那台窗口死了 ⇒ 探到死窗、关掉、真开，不留孤 ──
-    base = dict(st)
     reset()
+    base = dict(st)
     DEAD.add(1)
     for _ in range(3):
         await one(Lane(2, "w2", opt))
@@ -190,8 +203,8 @@ async def main():
     audit("场景三")
 
     # ── 场景四：地址途中 force 重开（撞题炸窗）⇒ 旧窗必须真关、新窗收尾照存 ──
-    base = dict(st)
     reset()
+    base = dict(st)
     ln = Lane(3, "w3", opt)
     await one(ln)                                   # 存会话
     ln2 = Lane(3, "w3", opt)
@@ -206,8 +219,8 @@ async def main():
     audit("场景四")
 
     # ── 场景五：超龄即弃（那台必须真关，不能只从池里摘掉） ──
-    base = dict(st)
     reset()
+    base = dict(st)
     old = K.W_MAX_AGE
     K.W_MAX_AGE = -1.0
     for _ in range(2):
@@ -220,8 +233,8 @@ async def main():
     audit("场景五")
 
     # ── 场景六：列表道 idx 写死 -1、两个 worker 交替（键认错人就会互相偷窗） ──
-    base = dict(st)
     reset()
+    base = dict(st)
     for turn in range(4):
         for wid, o in (("A", opt), ("B", dict(opt))):
             await one(Lane(-1, wid, o))
@@ -233,8 +246,8 @@ async def main():
 
     # ── 场景七：生产形状——一条地址 = 列表道(idx=-1) + 两个个人页(idx=0,1) 共用一个 worker_id；
     #              第 2 条地址列表道途中撞题重开，第 5 次跑个人页途中撞题重开 ──
-    base = dict(st)
     reset()
+    base = dict(st)
 
     async def addr(wid, force_on=None):
         L = Lane(-1, wid, opt)                      # 列表道：出厂 idx 恒为 -1
@@ -264,8 +277,8 @@ async def main():
     audit("场景七")
 
     # ── 场景八：同一 worker 两条车道同时在飞（个人页与列表道交叠）⇒ 覆盖写前必须收掉旧那台 ──
-    base = dict(st)
     reset()
+    base = dict(st)
     la, lb = Lane(-1, "R8", opt), Lane(0, "R8", opt)
     await la._open_once(False)                      # 真开 b1
     await lb._open_once(False)                      # 池里空 → 真开 b2，不许抢 la 正用的窗
@@ -276,6 +289,29 @@ async def main():
                                            "弃于坏页": 0, "弃于超龄": 0, "复用死窗": 0,
                                            "中途弃会话": 0, "摘池收窗": 1, "池内在飞": 1})
     audit("场景八")
+
+    # ── 场景九：出厂派发形状——主界面按 _take_lane() 的槽位号(0,1,2…)轮转复用当 worker_id，
+    #              且每条地址首开都带 force=True（1207 想换条新出口）。
+    #              这场同时钉两件事：① 0 号槽的键必须是 "0"，不能被 falsy 退成 id(opt)；
+    #              ② 现行策略下 force 会把刚存好的会话当场砍掉，代价要能被数出来。
+    reset()
+    base = dict(st)
+    st["键"] = {}                                   # 键普查只看这一场
+    for turn in range(12):
+        ln = Lane(-1, turn % 3, opt)                # 槽位号 0/1/2 轮转，槽位 0 必须在场
+        await ln._open_once(True)                   # 出厂每条地址首开带 force
+        await ln.read("u", "listing")
+        await ln.close()
+    d = {k: st[k] - base.get(k, 0) for k in KEYS}
+    chk("场景九 出厂形状：3槽×12址每条都force", d,
+        {"真开": 12, "复用": 0, "留会话": 12, "会话用尽": 0, "弃于坏页": 0, "弃于超龄": 0,
+         "复用死窗": 0, "中途弃会话": 0, "摘池收窗": 9, "池内在飞": 3})
+    chk("  force砍会话的次数=9", {"force有池摘掉": st["force有池摘掉"] - base.get("force有池摘掉", 0)},
+        {"force有池摘掉": 9})
+    ks = {k: v["真开"] for k, v in st["键"].items()}
+    chk("  键只有槽位号 0/1/2 三个（0号槽没退化成 id(opt)）", {"键": ks},
+        {"键": {"0": 4, "1": 4, "2": 4}})
+    audit("场景九")
 
     print("\n全计数器:", snap(st, KEYS + ("每会话址数", "复用秒", "err", "收窗失败")))
     chk("全程零异常：err=0 且收窗失败=0",

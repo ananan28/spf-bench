@@ -372,6 +372,8 @@ def run(tag, settle, per, lanes, n, cap_s, only_selftest=False, drill=False, kni
            "原因": reasons, "T自证": t_proof[-1].split("] ")[-1] if t_proof else "",
            "T计数": t_count, "U自证": u_proof, "U计数": u_count,
            "W自证": w_proof, "W计数": w_count,
+           "浏览器基线我": len(m0), "浏览器基线你": len(h0),
+           "浏览器峰值台": peak_mb, "浏览器末态台": last.get("browsers"),
            "峰值可用内存GB": round(avail_gb(), 2)}
     if wall > 0:
         row["人每分钟"] = round(people * 60.0 / wall, 2)
@@ -386,7 +388,9 @@ def run(tag, settle, per, lanes, n, cap_s, only_selftest=False, drill=False, kni
     print("[%s] U自证：%s" % (tag, row["U自证"][:200]), flush=True)
     print("[%s] U计数：%s" % (tag, row["U计数"][:400]), flush=True)
     print("[%s] W自证：%s" % (tag, row["W自证"][:200]), flush=True)
-    print("[%s] W计数：%s" % (tag, row["W计数"][:400]), flush=True)
+    print("[%s] W计数：%s" % (tag, row["W计数"][:1200]), flush=True)
+    print("[%s] 浏览器：基线我%d/你%d → 峰值%d台 → 末态%s台（上限 %d 道×%d+2）" % (
+        tag, len(m0), len(h0), peak_mb, row["浏览器末态台"], lanes, BROWSER_CAP), flush=True)
     return row
 
 
